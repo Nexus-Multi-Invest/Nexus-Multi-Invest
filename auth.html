@@ -166,7 +166,7 @@
           <div>
             <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-cyan">Step 2 · Identity verification</p>
             <h2 class="mt-2 text-xl font-bold text-white">Submit your documents</h2>
-            <p class="mt-2 text-xs leading-relaxed text-slate-400">Upload clear images for identity verification.</p>
+            <p class="mt-2 text-xs leading-relaxed text-slate-400">Upload clear images. Your documents are stored securely for verification review.</p>
           </div>
           <div>
             <label for="kyc-document-type" class="mb-1.5 block text-xs font-semibold text-slate-300">Document type</label>
@@ -188,10 +188,10 @@
           </div>
           <div>
             <label for="kyc-selfie-file" class="mb-1.5 block text-xs font-semibold text-slate-300">Selfie holding document</label>
-            <input id="kyc-selfie-file" type="file" accept="image/jpeg,image/png,image/webp" required class="block w-full rounded-xl border border-white/10 bg-navy-950 px-3.5 py-3 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-navy-800 file:px-3 file:py-2 file:text-xs font-semibold file:text-white hover:file:bg-navy-750">
+            <input id="kyc-selfie-file" type="file" accept="image/jpeg,image/png,image/webp" required class="block w-full rounded-xl border border-white/10 bg-navy-950 px-3.5 py-3 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-navy-800 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-navy-750">
             <img id="kyc-selfie-preview" alt="Selfie holding document preview" class="mt-3 hidden max-h-40 rounded-xl border border-white/10 object-contain">
           </div>
-          <p class="text-[10px] leading-relaxed text-slate-500">JPEG, PNG, or WebP images up to 5 MB each. Passport holders do not need to submit a back side.</p>
+          <p class="text-[10px] leading-relaxed text-slate-500">JPEG, PNG, or WebP images up to 2 MB each. Passport holders do not need to submit a back side.</p>
           <button id="kyc-submit-button" type="submit" class="w-full rounded-xl bg-gradient-to-r from-accent-blue to-accent-cyan px-4 py-3 text-sm font-bold text-white shadow-lg shadow-accent-blue/20 transition hover:brightness-110">Submit for Verification</button>
         </form>
 
@@ -219,33 +219,70 @@
   </main>
 
   <script>
+    const TOKEN_KEY = 'nexus_token';
+    const USER_KEY = 'nexus_user';
     const authStatus = document.querySelector('[aria-labelledby="auth-heading"] > p:last-of-type');
     const requestedAuthMode = new URLSearchParams(window.location.search).get('mode');
-    const sessionStorageKey = 'nexus_auth_session';
     const kycPreviewUrls = new Map();
-    const maxKycFileSize = 5 * 1024 * 1024;
-    const kycMimeExtensions = {
-      'image/jpeg': 'jpg',
-      'image/png': 'png',
-      'image/webp': 'webp'
-    };
+    const maxKycFileSize = 2 * 1024 * 1024;
+    const kycMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-    function setAuthStatus(message) {
+    function setAuthStatus(message, isError = false) {
       authStatus.textContent = message;
+      authStatus.className = isError
+        ? 'mt-6 text-center text-[11px] leading-relaxed text-rose-400'
+        : 'mt-6 text-center text-[11px] leading-relaxed text-slate-400';
     }
 
-    function saveLocalSession(user) {
-      localStorage.setItem(sessionStorageKey, JSON.stringify({
-        user,
-        signedInAt: new Date().toISOString()
-      }));
+    function saveSession(token, user) {
+      if (token) localStorage.setItem(TOKEN_KEY, token);
+      if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
+
+    function clearSession() {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+    }
+
+    async function callAuthApi(payload, token = null) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch('/api/auth', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `Request failed (${response.status})`);
+      }
+      return data;
     }
 
     function showKycStep(user) {
       document.getElementById('account-access-options').classList.add('hidden');
       document.getElementById('forgot-password').classList.add('hidden');
       document.getElementById('kyc-upload-form').classList.remove('hidden');
-      setAuthStatus(`Welcome ${user.full_name || user.email}. Complete identity verification to continue.`);
+      setAuthStatus(
+        user?.kyc_status === 'rejected'
+          ? 'Your previous KYC application was rejected. Upload clear documents to resubmit.'
+          : `Welcome ${user?.full_name || user?.email || ''}. Complete identity verification to continue.`
+      );
+    }
+
+    function routeAuthenticatedUser(user) {
+      if (!user) return;
+      if (user.role === 'admin') {
+        window.location.replace('admin.html');
+        return;
+      }
+      if (user.kyc_status === 'not_submitted' || user.kyc_status === 'rejected') {
+        showKycStep(user);
+        return;
+      }
+      window.location.replace('dashboard.html');
     }
 
     function updateKycBackField() {
@@ -276,9 +313,9 @@
       clearKycPreview(input);
       const file = input.files?.[0];
       if (!file) return;
-      if (!Object.hasOwn(kycMimeExtensions, file.type) || file.size > maxKycFileSize) {
+      if (!kycMimeTypes.has(file.type) || file.size > maxKycFileSize) {
         input.value = '';
-        setAuthStatus('Choose a JPEG, PNG, or WebP image no larger than 5 MB.');
+        setAuthStatus('Choose a JPEG, PNG, or WebP image no larger than 2 MB.', true);
         return;
       }
       const preview = document.getElementById(input.id.replace('-file', '-preview'));
@@ -288,45 +325,64 @@
       preview.classList.remove('hidden');
     }
 
-    function handleAuthAction(form, action) {
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleAuthAction(form, action) {
       if (!form.reportValidity()) return;
 
-      if (action === 'login') {
-        const email = document.getElementById('login-email').value.trim();
-        const user = {
+      const button = document.getElementById(action === 'login' ? 'login-submit-button' : 'signup-submit-button');
+      button.disabled = true;
+
+      try {
+        if (action === 'login') {
+          const email = document.getElementById('login-email').value.trim();
+          const password = document.getElementById('login-password').value;
+          setAuthStatus('Signing in…');
+
+          const data = await callAuthApi({ action: 'login', email, password });
+          saveSession(data.token, data.user);
+          routeAuthenticatedUser(data.user);
+          return;
+        }
+
+        const full_name = document.getElementById('signup-name').value.trim();
+        const email = document.getElementById('signup-email').value.trim();
+        const phone = document.getElementById('signup-phone').value.trim();
+        const investment_goal = document.getElementById('signup-investment-goal').value;
+        const password = document.getElementById('signup-password').value;
+        const confirmPassword = document.getElementById('signup-confirm-password').value;
+
+        if (password !== confirmPassword) {
+          document.getElementById('signup-confirm-password').setCustomValidity('Passwords do not match.');
+          form.reportValidity();
+          document.getElementById('signup-confirm-password').setCustomValidity('');
+          return;
+        }
+
+        setAuthStatus('Creating your account…');
+        const data = await callAuthApi({
+          action: 'signup',
+          full_name,
           email,
-          full_name: email.split('@')[0],
-          kyc_status: 'verified'
-        };
-        saveLocalSession(user);
-        setAuthStatus('Signed in. Redirecting to dashboard…');
-        window.location.replace('dashboard.html');
-        return;
+          phone,
+          investment_goal,
+          password
+        });
+
+        saveSession(data.token, data.user);
+        routeAuthenticatedUser(data.user);
+      } catch (err) {
+        setAuthStatus(err.message, true);
+      } finally {
+        button.disabled = false;
       }
-
-      const fullName = document.getElementById('signup-name').value.trim();
-      const email = document.getElementById('signup-email').value.trim();
-      const phone = document.getElementById('signup-phone').value.trim();
-      const investmentGoal = document.getElementById('signup-investment-goal').value;
-      const password = document.getElementById('signup-password').value;
-      const confirmPassword = document.getElementById('signup-confirm-password').value;
-
-      if (password !== confirmPassword) {
-        document.getElementById('signup-confirm-password').setCustomValidity('Passwords do not match.');
-        form.reportValidity();
-        document.getElementById('signup-confirm-password').setCustomValidity('');
-        return;
-      }
-
-      const newUser = {
-        full_name: fullName,
-        email,
-        phone,
-        investment_goal: investmentGoal,
-        kyc_status: 'not_submitted'
-      };
-      saveLocalSession(newUser);
-      showKycStep(newUser);
     }
 
     document.getElementById('login-submit-button').addEventListener('click', () => {
@@ -342,51 +398,84 @@
       input.addEventListener('change', () => previewKycFile(input));
     });
 
-    document.getElementById('kyc-upload-form').addEventListener('submit', event => {
+    document.getElementById('kyc-upload-form').addEventListener('submit', async event => {
       event.preventDefault();
       const form = event.currentTarget;
       if (!form.reportValidity()) return;
 
-      const documentType = document.getElementById('kyc-document-type').value;
-      const frontFile = document.getElementById('kyc-front-file').files[0];
-      const backFile = documentType === 'passport' ? null : document.getElementById('kyc-back-file').files[0];
-      const selfieFile = document.getElementById('kyc-selfie-file').files[0];
-
-      const requiredFiles = [frontFile, ...(backFile ? [backFile] : []), selfieFile];
-      for (const file of requiredFiles) {
-        if (!file || !Object.hasOwn(kycMimeExtensions, file.type) || file.size > maxKycFileSize) {
-          setAuthStatus('Each required document must be a JPEG, PNG, or WebP image no larger than 5 MB.');
-          return;
-        }
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        setAuthStatus('Session expired. Please sign in again.', true);
+        return;
       }
 
-      const existing = JSON.parse(localStorage.getItem(sessionStorageKey) || '{}');
-      if (existing.user) {
-        existing.user.kyc_status = 'pending';
-        existing.user.kyc_document_type = documentType;
-        localStorage.setItem(sessionStorageKey, JSON.stringify(existing));
-      }
+      const button = document.getElementById('kyc-submit-button');
+      button.disabled = true;
 
-      setAuthStatus('Documents staged locally. Redirecting to dashboard…');
-      window.location.replace('dashboard.html');
+      try {
+        const document_type = document.getElementById('kyc-document-type').value;
+        const frontFile = document.getElementById('kyc-front-file').files[0];
+        const backFile = document_type === 'passport' ? null : document.getElementById('kyc-back-file').files[0];
+        const selfieFile = document.getElementById('kyc-selfie-file').files[0];
+
+        setAuthStatus('Submitting documents for verification…');
+        const front_url = await fileToDataUrl(frontFile);
+        const back_url = backFile ? await fileToDataUrl(backFile) : null;
+        const selfie_url = await fileToDataUrl(selfieFile);
+
+        await callAuthApi({
+          action: 'kyc_submit',
+          document_type,
+          front_url,
+          back_url,
+          selfie_url
+        }, token);
+
+        const cachedUser = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+        cachedUser.kyc_status = 'pending';
+        saveSession(token, cachedUser);
+
+        window.location.replace('dashboard.html');
+      } catch (err) {
+        setAuthStatus(`Verification submission failed: ${err.message}`, true);
+        button.disabled = false;
+      }
     });
 
     document.getElementById('recovery-submit-button').addEventListener('click', () => {
       const recoveryForm = document.getElementById('recovery-form');
       if (!recoveryForm.reportValidity()) return;
       const email = document.getElementById('recovery-email').value.trim();
-      setAuthStatus(`Password reset instructions noted for ${email}.`);
+      setAuthStatus(`If an account exists for ${email}, password recovery instructions have been queued.`);
     });
 
     document.getElementById('signup-confirm-password').addEventListener('input', event => {
       event.target.setCustomValidity('');
     });
 
+    async function restoreExistingSession() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) return;
+      try {
+        const data = await callAuthApi({ action: 'me' }, token);
+        if (data.user) {
+          saveSession(token, data.user);
+          routeAuthenticatedUser(data.user);
+        } else {
+          clearSession();
+        }
+      } catch {
+        clearSession();
+      }
+    }
+
     if (requestedAuthMode === 'signup') {
       document.getElementById('signup-tab').checked = true;
     } else {
       document.getElementById('login-tab').checked = true;
     }
+
+    restoreExistingSession();
 
     document.querySelectorAll('[data-password-toggle]').forEach(toggle => {
       toggle.addEventListener('click', () => {
