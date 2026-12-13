@@ -12,6 +12,55 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = __dirname;
 const PORT = Number(process.env.PORT) || 3000;
 
+const PRICE_CACHE = {
+  data: null,
+  expiresAt: 0,
+  ttlMs: 30_000
+};
+
+async function getLiveCryptoPrices() {
+  const now = Date.now();
+  if (PRICE_CACHE.data && now < PRICE_CACHE.expiresAt) {
+    return PRICE_CACHE.data;
+  }
+
+  const ids = 'bitcoin,ethereum,solana,binancecoin';
+  const url = new URL('https://api.coingecko.com/api/v3/simple/price');
+  url.searchParams.set('ids', ids);
+  url.searchParams.set('vs_currencies', 'usd');
+  url.searchParams.set('include_24hr_change', 'true');
+
+  const headers = {};
+  if (process.env.COINGECKO_API_KEY) {
+    headers['x-cg-demo-api-key'] = process.env.COINGECKO_API_KEY;
+  }
+
+  const resp = await fetch(url, { headers });
+  if (!resp.ok) {
+    throw new Error(`CoinGecko error (${resp.status})`);
+  }
+
+  const json = await resp.json();
+  const payload = {
+    updatedAt: new Date().toISOString(),
+    prices: json
+  };
+
+  PRICE_CACHE.data = payload;
+  PRICE_CACHE.expiresAt = now + PRICE_CACHE.ttlMs;
+  return payload;
+}
+
+async function pricesHandler(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  const payload = await getLiveCryptoPrices();
+  res.status(200).json(payload);
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -31,7 +80,8 @@ const MIME_TYPES = {
 const API_ROUTES = {
   '/api/auth': authHandler,
   '/api/dashboard': dashboardHandler,
-  '/api/admin': adminHandler
+  '/api/admin': adminHandler,
+  '/api/prices': pricesHandler
 };
 
 async function readBodyBuffer(req) {
