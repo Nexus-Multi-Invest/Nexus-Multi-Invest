@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060b19" />
+  <title>Nexus Admin Control | Operations &amp; Neon Bypass</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            nexus: {
+              bg: '#060b19',
+              sidebar: '#081024',
+              card: '#0b152c',
+              border: '#1a2b4c',
+              cyan: '#00d2ff',
+              blue: '#0066ff',
+              green: '#10b981',
+              red: '#ef4444'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #060b19;
+      color: #e2e8f0;
+    }
+    .panel {
+      background: linear-gradient(180deg, rgba(13, 24, 51, 0.92) 0%, rgba(8, 15, 34, 0.96) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #060b19; }
+    ::-webkit-scrollbar-thumb { background: #1e3156; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- TOP ADMIN BAR -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060b19]/95 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white" aria-label="Toggle menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+
+        <a href="index.html" class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-md shadow-sky-500/25">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-white"></i>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm sm:text-base tracking-tight text-white">Nexus Admin</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              Control Tower
+            </span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="neonBypassBadge" class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>Neon Bypass: ACTIVE</span>
+        </div>
+
+        <a href="dashboard.html" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+          Member View
+        </a>
+
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold text-xs flex items-center justify-center">
+            AD
+          </div>
+          <span class="hidden md:inline text-xs font-semibold text-white">Root Admin</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 flex gap-5">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="adminSidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-60 shrink-0 bg-[#081024] lg:bg-transparent border-r lg:border-r-0 border-slate-800/80 p-4 lg:p-0 transition-transform -translate-x-full lg:translate-x-0">
+      <div class="panel rounded-2xl p-3 space-y-1 text-xs">
+        <button onclick="switchSection('users', this)" class="admin-nav w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-sky-500/15 text-sky-400 font-semibold border border-sky-500/25">
+          <i data-lucide="users" class="w-4 h-4"></i> User Management
+        </button>
+        <button onclick="switchSection('kyc', this)" class="admin-nav w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+          <span class="flex items-center gap-2.5"><i data-lucide="file-check-2" class="w-4 h-4 text-sky-400"></i> KYC Reviews</span>
+          <span id="sidebarKycCount" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">0</span>
+        </button>
+        <button onclick="switchSection('finance', this)" class="admin-nav w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+          <span class="flex items-center gap-2.5"><i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i> Deposits &amp; Withdrawals</span>
+          <span id="sidebarFinCount" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">0</span>
+        </button>
+        <button onclick="switchSection('trades', this)" class="admin-nav w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+          <i data-lucide="candlestick-chart" class="w-4 h-4 text-cyan-400"></i> Trade Control
+        </button>
+        <button onclick="switchSection('approvals', this)" class="admin-nav w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+          <span class="flex items-center gap-2.5"><i data-lucide="badge-check" class="w-4 h-4 text-purple-400"></i> Buy / Sell / Invest &amp; Subs</span>
+          <span id="sidebarAppCount" class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold">0</span>
+        </button>
+        <button onclick="switchSection('neon', this)" class="admin-nav w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+          <i data-lucide="database-zap" class="w-4 h-4 text-amber-400"></i> Neon Bypass &amp; Override
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 min-w-0 space-y-5">
+
+      <!-- TOP KPI METRICS -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="panel rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Managed Users</div>
+          <div id="kpiUsers" class="text-2xl font-extrabold text-white mt-1">0</div>
+          <div class="text-[11px] text-emerald-400 mt-1">Active &amp; verified accounts</div>
+        </div>
+        <div class="panel rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Pending KYC &amp; Approvals</div>
+          <div id="kpiPending" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-1">KYC, finance &amp; investment queue</div>
+        </div>
+        <div class="panel rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Controlled Trade Volume</div>
+          <div id="kpiVolume" class="text-2xl font-extrabold text-sky-400 mt-1">$0.00</div>
+          <div class="text-[11px] text-slate-400 mt-1">Open, pending &amp; settled trades</div>
+        </div>
+        <div class="panel rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Neon Bypass Status</div>
+          <div id="kpiNeonState" class="text-lg font-extrabold text-emerald-400 mt-1.5">OVERRIDE ENABLED</div>
+          <div class="text-[11px] text-slate-400 mt-1">Direct state &amp; rule bypass</div>
+        </div>
+      </section>
+
+      <!-- 1. USER MANAGEMENT -->
+      <section id="sec-users" class="admin-section panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">User Management</h2>
+            <p class="text-xs text-slate-400">Adjust user balances, trading permissions, and account status.</p>
+          </div>
+          <input id="userSearch" oninput="renderUsers()" type="text" placeholder="Search name or email..." class="bg-[#060c1b] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2.5 pr-3">User</th>
+                <th class="py-2.5 pr-3">Phone</th>
+                <th class="py-2.5 pr-3">USDT Balance</th>
+                <th class="py-2.5 pr-3">Trade Lock</th>
+                <th class="py-2.5 pr-3">Status</th>
+                <th class="py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. KYC REVIEW -->
+      <section id="sec-kyc" class="admin-section panel rounded-2xl p-5 space-y-4">
+        <div class="border-b border-slate-800/80 pb-3">
+          <h2 class="text-base font-bold text-white">KYC Identity Reviews</h2>
+          <p class="text-xs text-slate-400">Approve or reject submitted identity documents and selfies.</p>
+        </div>
+        <div id="kycList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- 3. FINANCIAL REQUEST REVIEWS (DEPOSIT / WITHDRAW) -->
+      <section id="sec-finance" class="admin-section panel rounded-2xl p-5 space-y-4">
+        <div class="border-b border-slate-800/80 pb-3">
+          <h2 class="text-base font-bold text-white">Financial Request Reviews (Deposit &amp; Withdraw)</h2>
+          <p class="text-xs text-slate-400">Approve or reject pending deposit and withdrawal requests and update balances.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2.5 pr-3">Request ID</th>
+                <th class="py-2.5 pr-3">User</th>
+                <th class="py-2.5 pr-3">Type</th>
+                <th class="py-2.5 pr-3">Amount</th>
+                <th class="py-2.5 pr-3">Status</th>
+                <th class="py-2.5 text-right">Decision</th>
+              </tr>
+            </thead>
+            <tbody id="financeTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. MANAGE & CONTROL TRADES -->
+      <section id="sec-trades" class="admin-section panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Trade Management &amp; Control</h2>
+            <p class="text-xs text-slate-400">Force-fill, hold, cancel, or adjust P&amp;L on user trades.</p>
+          </div>
+          <button onclick="injectSampleTrade()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-xs font-semibold transition">
+            + Simulate Incoming Trade
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2.5 pr-3">Trade ID</th>
+                <th class="py-2.5 pr-3">User</th>
+                <th class="py-2.5 pr-3">Pair / Asset</th>
+                <th class="py-2.5 pr-3">Side</th>
+                <th class="py-2.5 pr-3">Size (USD)</th>
+                <th class="py-2.5 pr-3">Control Status</th>
+                <th class="py-2.5 text-right">Override Controls</th>
+              </tr>
+            </thead>
+            <tbody id="tradesTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. APPROVE SUBSCRIPTIONS & BUY / SELL / INVEST REQUESTS -->
+      <section id="sec-approvals" class="admin-section panel rounded-2xl p-5 space-y-4">
+        <div class="border-b border-slate-800/80 pb-3">
+          <h2 class="text-base font-bold text-white">Subscription &amp; Buy / Sell / Invest Approvals</h2>
+          <p class="text-xs text-slate-400">Approve or reject member subscriptions, copy/AI plans, and custom buy, sell, or investment orders.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2.5 pr-3">ID</th>
+                <th class="py-2.5 pr-3">Member</th>
+                <th class="py-2.5 pr-3">Category</th>
+                <th class="py-2.5 pr-3">Details</th>
+                <th class="py-2.5 pr-3">Amount</th>
+                <th class="py-2.5 pr-3">State</th>
+                <th class="py-2.5 text-right">Approval</th>
+              </tr>
+            </thead>
+            <tbody id="approvalsTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. NEON BYPASS & DIRECT OVERRIDE CONTROL -->
+      <section id="sec-neon" class="admin-section panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="database-zap" class="w-4 h-4 text-amber-400"></i>
+              Neon Bypass &amp; Direct State Override
+            </h2>
+            <p class="text-xs text-slate-400">Bypass standard validation gates, force-approve queued items, or stage Neon override SQL/RPC payloads.</p>
+          </div>
+          <label class="inline-flex items-center gap-2.5 cursor-pointer bg-[#060c1b] border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold">
+            <input id="neonBypassToggle" type="checkbox" checked onchange="toggleNeonBypass(this.checked)" class="accent-sky-400 w-4 h-4">
+            <span>Bypass Standard Checks</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <button onclick="bypassApproveAllKyc()" class="p-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-left space-y-1 transition">
+            <div class="font-bold text-emerald-300">Bypass &amp; Approve All KYC</div>
+            <div class="text-[11px] text-slate-400">Marks all pending KYC applications as verified immediately.</div>
+          </button>
+
+          <button onclick="bypassSettleAllTrades()" class="p-3.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-left space-y-1 transition">
+            <div class="font-bold text-sky-300">Force-Settle Open Trades</div>
+            <div class="text-[11px] text-slate-400">Immediately executes and settles all controlled trades.</div>
+          </button>
+
+          <button onclick="bypassApproveAllRequests()" class="p-3.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-left space-y-1 transition">
+            <div class="font-bold text-purple-300">Bypass Buy / Sell / Sub Queue</div>
+            <div class="text-[11px] text-slate-400">Approves pending subscriptions, investments, and finance items.</div>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <label for="neonOverrideQuery" class="block text-xs font-semibold text-slate-300">Neon Override Command / Payload</label>
+          <textarea id="neonOverrideQuery" rows="3" class="w-full rounded-xl bg-[#060c1b] border border-slate-700 p-3 font-mono text-xs text-cyan-300 focus:outline-none focus:border-sky-400">UPDATE public.positions SET status = 'ADMIN_CONTROLLED_FILLED' WHERE status = 'PENDING';</textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500">Executes local state bypass and records an audit entry (ready to connect to your Neon API route).</span>
+            <button onclick="runNeonBypassCommand()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-xs font-bold text-slate-950 transition">
+              Execute Neon Bypass
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[#060c1b] border border-slate-800/90 rounded-xl p-3 space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bypass Audit Log</div>
+          <div id="neonAuditLog" class="space-y-1 font-mono text-[11px] text-slate-300 max-h-36 overflow-y-auto"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- TOAST -->
+  <div id="adminToast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-[#0c1834] border border-sky-400/40 px-4 py-3 text-xs text-white shadow-2xl">
+    <span id="adminToastText"></span>
+  </div>
+
+  <script>
+    const ADMIN_KEY = 'nexus_admin_state_v1';
+    const DASH_KEY = 'nexus_dashboard_state_v1';
+
+    const initialAdminState = {
+      neonBypass: true,
+      users: [
+        { id: 'USR-101', name: 'Toufik Islam', email: 'toufik@nexus.io', phone: '+880 1700-000000', usdt: 842.50, tradeLocked: false, status: 'Active' },
+        { id: 'USR-102', name: 'Nadia Rahman', email: 'nadia.r@example.com', phone: '+1 555-0148', usdt: 4250.00, tradeLocked: false, status: 'Active' },
+        { id: 'USR-103', name: 'Marcus Vance', email: 'mvance@example.com', phone: '+44 20 7946 0192', usdt: 190.00, tradeLocked: true, status: 'Restricted' }
+      ],
+      kycItems: [
+        { id: 'KYC-501', user: 'Toufik Islam', email: 'toufik@nexus.io', docType: 'National ID', submitted: 'Today, 01:40', status: 'Pending' },
+        { id: 'KYC-502', user: 'Nadia Rahman', email: 'nadia.r@example.com', docType: 'Passport', submitted: 'Yesterday', status: 'Pending' }
+      ],
+      financeRequests: [
+        { id: 'FIN-901', user: 'Toufik Islam', type: 'Deposit', amount: 500, asset: 'USDT', status: 'Pending' },
+        { id: 'FIN-902', user: 'Nadia Rahman', type: 'Withdraw', amount: 1200, asset: 'USDT', status: 'Pending' }
+      ],
+      trades: [
+        { id: 'TRD-301', user: 'Toufik Islam', symbol: 'BTC/USDT', side: 'Buy', sizeUsd: 500, status: 'Open' },
+        { id: 'TRD-302', user: 'Nadia Rahman', symbol: 'GOLD', side: 'Sell', sizeUsd: 1000, status: 'Pending' }
+      ],
+      approvals: [
+        { id: 'SUB-701', user: 'Toufik Islam', category: 'Subscription', details: 'AI Auto Trade Pro (Monthly)', amount: 99, status: 'Pending' },
+        { id: 'INV-702', user: 'Nadia Rahman', category: 'Invest', details: 'Long-Term Tech & Gold Basket', amount: 1500, status: 'Pending' },
+        { id: 'ORD-703', user: 'Marcus Vance', category: 'Buy / Sell', details: 'Buy NVDA Equity Block', amount: 875, status: 'Pending' }
+      ],
+      auditLog: [
+        '[SYSTEM] Neon Bypass controller initialized in client override mode.'
+      ]
+    };
+
+    function loadAdminState() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(ADMIN_KEY));
+        return { ...initialAdminState, ...(parsed || {}) };
+      } catch {
+        return { ...initialAdminState };
+      }
+    }
+
+    let adminState = loadAdminState();
+
+    function saveAdminState() {
+      localStorage.setItem(ADMIN_KEY, JSON.stringify(adminState));
+      renderAll();
+    }
+
+    function logAudit(message) {
+      const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      adminState.auditLog.unshift(`[${stamp}] ${message}`);
+      adminState.auditLog = adminState.auditLog.slice(0, 25);
+    }
+
+    function syncUserBalanceToDashboard(email, newUsdt) {
+      try {
+        const dash = JSON.parse(localStorage.getItem(DASH_KEY) || '{}');
+        if (email.toLowerCase().includes('toufik')) {
+          dash.usdt = Number(newUsdt.toFixed(2));
+          localStorage.setItem(DASH_KEY, JSON.stringify(dash));
+        }
+      } catch {}
+    }
+
+    function renderKpis() {
+      const pendingCount =
+        adminState.kycItems.filter(k => k.status === 'Pending').length +
+        adminState.financeRequests.filter(f => f.status === 'Pending').length +
+        adminState.approvals.filter(a => a.status === 'Pending').length;
+
+      const totalVol = adminState.trades.reduce((sum, t) => sum + Number(t.sizeUsd || 0), 0);
+
+      document.getElementById('kpiUsers').textContent = adminState.users.length;
+      document.getElementById('kpiPending').textContent = pendingCount;
+      document.getElementById('kpiVolume').textContent = `$${totalVol.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      const badge = document.getElementById('neonBypassBadge');
+      const kpiNeon = document.getElementById('kpiNeonState');
+      document.getElementById('neonBypassToggle').checked = adminState.neonBypass;
+
+      if (adminState.neonBypass) {
+        badge.classList.remove('hidden');
+        kpiNeon.textContent = 'OVERRIDE ENABLED';
+        kpiNeon.className = 'text-lg font-extrabold text-amber-300 mt-1.5';
+      } else {
+        badge.classList.add('hidden');
+        kpiNeon.textContent = 'STANDARD GUARD';
+        kpiNeon.className = 'text-lg font-extrabold text-slate-400 mt-1.5';
+      }
+
+      document.getElementById('sidebarKycCount').textContent = adminState.kycItems.filter(k => k.status === 'Pending').length;
+      document.getElementById('sidebarFinCount').textContent = adminState.financeRequests.filter(f => f.status === 'Pending').length;
+      document.getElementById('sidebarAppCount').textContent = adminState.approvals.filter(a => a.status === 'Pending').length;
+    }
+
+    function renderUsers() {
+      const q = (document.getElementById('userSearch')?.value || '').toLowerCase();
+      const filtered = adminState.users.filter(u =>
+        !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+      );
+
+      document.getElementById('usersTableBody').innerHTML = filtered.map(u => `
+        <tr>
+          <td class="py-2.5 pr-3">
+            <div class="font-bold text-white">${u.name}</div>
+            <div class="text-[11px] text-slate-400">${u.email}</div>
+          </td>
+          <td class="py-2.5 pr-3 text-slate-300">${u.phone}</td>
+          <td class="py-2.5 pr-3 font-semibold text-emerald-400">$${u.usdt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+          <td class="py-2.5 pr-3">
+            <button onclick="toggleTradeLock('${u.id}')" class="px-2 py-0.5 rounded text-[11px] font-semibold ${u.tradeLocked ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">
+              ${u.tradeLocked ? 'Locked' : 'Unlocked'}
+            </button>
+          </td>
+          <td class="py-2.5 pr-3">
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${u.status === 'Active' ? 'bg-sky-500/20 text-sky-300' : 'bg-amber-500/20 text-amber-300'}">${u.status}</span>
+          </td>
+          <td class="py-2.5 text-right space-x-1.5">
+            <button onclick="adjustUserBalance('${u.id}', 500)" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-semibold">+$500</button>
+            <button onclick="toggleUserStatus('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Toggle Status</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function adjustUserBalance(id, delta) {
+      const user = adminState.users.find(u => u.id === id);
+      if (!user) return;
+      user.usdt = Number((user.usdt + delta).toFixed(2));
+      syncUserBalanceToDashboard(user.email, user.usdt);
+      logAudit(`Adjusted ${user.email} balance by +$${delta} (Neon override).`);
+      saveAdminState();
+      toast(`Added $${delta} to ${user.name}.`);
+    }
+
+    function toggleTradeLock(id) {
+      const user = adminState.users.find(u => u.id === id);
+      if (!user) return;
+      user.tradeLocked = !user.tradeLocked;
+      logAudit(`Set tradeLocked=${user.tradeLocked} for ${user.email}.`);
+      saveAdminState();
+    }
+
+    function toggleUserStatus(id) {
+      const user = adminState.users.find(u => u.id === id);
+      if (!user) return;
+      user.status = user.status === 'Active' ? 'Restricted' : 'Active';
+      logAudit(`Updated account status for ${user.email} to ${user.status}.`);
+      saveAdminState();
+    }
+
+    function renderKyc() {
+      document.getElementById('kycList').innerHTML = adminState.kycItems.map(item => `
+        <div class="rounded-xl bg-[#060c1b] border border-slate-800 p-4 flex flex-col justify-between space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-white">${item.user}</div>
+              <div class="text-xs text-slate-400">${item.email} • ${item.docType}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Submitted: ${item.submitted}</div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+              item.status === 'Approved' ? 'bg-emerald-500/20 text-emerald-300' :
+              item.status === 'Rejected' ? 'bg-rose-500/20 text-rose-300' :
+              'bg-amber-500/20 text-amber-300'
+            }">${item.status}</span>
+          </div>
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+            <button onclick="decideKyc('${item.id}', 'Approved')" class="flex-1 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">Approve KYC</button>
+            <button onclick="decideKyc('${item.id}', 'Rejected')" class="flex-1 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs transition">Reject</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function decideKyc(id, decision) {
+      const item = adminState.kycItems.find(k => k.id === id);
+      if (!item) return;
+      item.status = decision;
+      logAudit(`KYC ${id} (${item.user}) marked ${decision}.`);
+      saveAdminState();
+      toast(`KYC ${id} ${decision}.`);
+    }
+
+    function renderFinance() {
+      document.getElementById('financeTableBody').innerHTML = adminState.financeRequests.map(req => `
+        <tr>
+          <td class="py-2.5 pr-3 font-mono text-slate-300">${req.id}</td>
+          <td class="py-2.5 pr-3 font-bold text-white">${req.user}</td>
+          <td class="py-2.5 pr-3 font-semibold ${req.type === 'Deposit' ? 'text-emerald-400' : 'text-amber-300'}">${req.type}</td>
+          <td class="py-2.5 pr-3 text-slate-200">${req.amount} ${req.asset}</td>
+          <td class="py-2.5 pr-3">
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${
+              req.status === 'Approved' ? 'bg-emerald-500/20 text-emerald-300' :
+              req.status === 'Rejected' ? 'bg-rose-500/20 text-rose-300' :
+              'bg-amber-500/20 text-amber-300'
+            }">${req.status}</span>
+          </td>
+          <td class="py-2.5 text-right space-x-1.5">
+            <button onclick="decideFinance('${req.id}', 'Approved')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Approve</button>
+            <button onclick="decideFinance('${req.id}', 'Rejected')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-semibold">Reject</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function decideFinance(id, decision) {
+      const req = adminState.financeRequests.find(f => f.id === id);
+      if (!req) return;
+      req.status = decision;
+
+      if (decision === 'Approved') {
+        const user = adminState.users.find(u => u.name === req.user);
+        if (user && req.asset === 'USDT') {
+          user.usdt = req.type === 'Deposit'
+            ? Number((user.usdt + req.amount).toFixed(2))
+            : Math.max(0, Number((user.usdt - req.amount).toFixed(2)));
+          syncUserBalanceToDashboard(user.email, user.usdt);
+        }
+      }
+
+      logAudit(`Finance ${id} (${req.type} ${req.amount} ${req.asset}) -> ${decision}.`);
+      saveAdminState();
+      toast(`${req.type} request ${id} ${decision}.`);
+    }
+
+    function renderTrades() {
+      document.getElementById('tradesTableBody').innerHTML = adminState.trades.map(t => `
+        <tr>
+          <td class="py-2.5 pr-3 font-mono text-slate-300">${t.id}</td>
+          <td class="py-2.5 pr-3 font-bold text-white">${t.user}</td>
+          <td class="py-2.5 pr-3 font-semibold text-sky-300">${t.symbol}</td>
+          <td class="py-2.5 pr-3 font-semibold ${t.side === 'Buy' ? 'text-emerald-400' : 'text-rose-400'}">${t.side}</td>
+          <td class="py-2.5 pr-3 text-slate-200">$${t.sizeUsd.toLocaleString()}</td>
+          <td class="py-2.5 pr-3">
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${
+              t.status === 'Filled' ? 'bg-emerald-500/20 text-emerald-300' :
+              t.status === 'Cancelled' ? 'bg-rose-500/20 text-rose-300' :
+              'bg-sky-500/20 text-sky-300'
+            }">${t.status}</span>
+          </td>
+          <td class="py-2.5 text-right space-x-1.5">
+            <button onclick="controlTrade('${t.id}', 'Filled')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-semibold">Force Fill</button>
+            <button onclick="controlTrade('${t.id}', 'Cancelled')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-semibold">Cancel</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function controlTrade(id, nextStatus) {
+      const trd = adminState.trades.find(t => t.id === id);
+      if (!trd) return;
+      trd.status = nextStatus;
+      logAudit(`Trade ${id} (${trd.symbol}) controlled to ${nextStatus}.`);
+      saveAdminState();
+      toast(`Trade ${id} set to ${nextStatus}.`);
+    }
+
+    function injectSampleTrade() {
+      const id = 'TRD-' + Math.floor(400 + Math.random() * 599);
+      adminState.trades.unshift({
+        id,
+        user: 'Toufik Islam',
+        symbol: 'ETH/USDT',
+        side: 'Buy',
+        sizeUsd: 350,
+        status: 'Open'
+      });
+      logAudit(`Simulated incoming trade ${id} for Toufik Islam.`);
+      saveAdminState();
+    }
+
+    function renderApprovals() {
+      document.getElementById('approvalsTableBody').innerHTML = adminState.approvals.map(a => `
+        <tr>
+          <td class="py-2.5 pr-3 font-mono text-slate-300">${a.id}</td>
+          <td class="py-2.5 pr-3 font-bold text-white">${a.user}</td>
+          <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[11px] font-semibold">${a.category}</span></td>
+          <td class="py-2.5 pr-3 text-slate-200">${a.details}</td>
+          <td class="py-2.5 pr-3 font-semibold text-white">$${a.amount.toLocaleString()}</td>
+          <td class="py-2.5 pr-3">
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${
+              a.status === 'Approved' ? 'bg-emerald-500/20 text-emerald-300' :
+              a.status === 'Rejected' ? 'bg-rose-500/20 text-rose-300' :
+              'bg-amber-500/20 text-amber-300'
+            }">${a.status}</span>
+          </td>
+          <td class="py-2.5 text-right space-x-1.5">
+            <button onclick="decideApproval('${a.id}', 'Approved')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Approve</button>
+            <button onclick="decideApproval('${a.id}', 'Rejected')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-semibold">Reject</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function decideApproval(id, decision) {
+      const app = adminState.approvals.find(x => x.id === id);
+      if (!app) return;
+      app.status = decision;
+      logAudit(`${app.category} request ${id} (${app.details}) -> ${decision}.`);
+      saveAdminState();
+      toast(`${app.category} ${id} ${decision}.`);
+    }
+
+    function toggleNeonBypass(enabled) {
+      adminState.neonBypass = enabled;
+      logAudit(`Neon Bypass flag toggled to ${enabled}.`);
+      saveAdminState();
+    }
+
+    function bypassApproveAllKyc() {
+      adminState.kycItems.forEach(k => { k.status = 'Approved'; });
+      logAudit('BYPASS: Approved all pending KYC applications.');
+      saveAdminState();
+      toast('All KYC items approved via bypass.');
+    }
+
+    function bypassSettleAllTrades() {
+      adminState.trades.forEach(t => { if (t.status !== 'Cancelled') t.status = 'Filled'; });
+      logAudit('BYPASS: Force-settled all active trades.');
+      saveAdminState();
+      toast('All active trades force-filled.');
+    }
+
+    function bypassApproveAllRequests() {
+      adminState.financeRequests.forEach(f => { f.status = 'Approved'; });
+      adminState.approvals.forEach(a => { a.status = 'Approved'; });
+      logAudit('BYPASS: Approved all pending financial, subscription, and buy/sell/invest requests.');
+      saveAdminState();
+      toast('All queued requests approved.');
+    }
+
+    function runNeonBypassCommand() {
+      const sql = document.getElementById('neonOverrideQuery').value.trim();
+      if (!sql) return;
+      logAudit(`NEON BYPASS EXEC: ${sql.slice(0, 120)}`);
+      saveAdminState();
+      toast('Neon override command staged and logged.');
+    }
+
+    function renderAuditLog() {
+      document.getElementById('neonAuditLog').innerHTML = adminState.auditLog
+        .map(line => `<div class="py-0.5 border-b border-slate-800/50">${line}</div>`)
+        .join('');
+    }
+
+    function switchSection(sec, btn) {
+      document.querySelectorAll('.admin-nav').forEach(el => {
+        el.className = 'admin-nav w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition';
+      });
+      if (btn) {
+        btn.className = 'admin-nav w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-sky-500/15 text-sky-400 font-semibold border border-sky-500/25';
+      }
+      if (window.innerWidth < 1024) {
+        document.getElementById('adminSidebar').classList.add('-translate-x-full');
+      }
+      const target = document.getElementById(`sec-${sec}`);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleSidebar() {
+      document.getElementById('adminSidebar').classList.toggle('-translate-x-full');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('adminToast');
+      document.getElementById('adminToastText').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._admToast);
+      window._admToast = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function renderAll() {
+      renderKpis();
+      renderUsers();
+      renderKyc();
+      renderFinance();
+      renderTrades();
+      renderApprovals();
+      renderAuditLog();
+    }
+
+    renderAll();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
