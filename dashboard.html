@@ -150,18 +150,18 @@
 
         <!-- Markets Group -->
         <div class="pt-1">
-          <div class="flex items-center justify-between px-3 py-2 text-slate-300 font-medium">
+          <button type="button" onclick="toggleMarketsSubmenu()" aria-expanded="true" aria-controls="markets-submenu" class="w-full flex items-center justify-between px-3 py-2 text-slate-300 font-medium text-left">
             <span class="flex items-center gap-2.5"><i data-lucide="layout-grid" class="w-4 h-4 text-sky-400"></i> Markets</span>
-            <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-500"></i>
-          </div>
-          <div class="pl-5 space-y-0.5 text-slate-400">
-            <button onclick="switchWatchlistTab('stocks')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+            <i data-lucide="chevron-down" class="markets-chevron w-3.5 h-3.5 text-slate-500 transition-transform rotate-180"></i>
+          </button>
+          <div id="markets-submenu" class="pl-5 space-y-0.5 text-slate-400">
+            <button type="button" data-market-category="stocks" aria-pressed="true" onclick="switchWatchlistTab('stocks')" class="market-nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-400 font-semibold hover:bg-slate-800/60 hover:text-white text-left transition">
               <i data-lucide="trending-up" class="w-3.5 h-3.5 text-slate-400"></i> Stocks
             </button>
-            <button onclick="switchWatchlistTab('commodities')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+            <button type="button" data-market-category="commodities" aria-pressed="false" onclick="switchWatchlistTab('commodities')" class="market-nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
               <i data-lucide="coins" class="w-3.5 h-3.5 text-amber-400"></i> Commodities
             </button>
-            <button onclick="switchWatchlistTab('crypto')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+            <button type="button" data-market-category="crypto" aria-pressed="false" onclick="switchWatchlistTab('crypto')" class="market-nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
               <i data-lucide="bitcoin" class="w-3.5 h-3.5 text-purple-400"></i> Cryptocurrencies
             </button>
           </div>
@@ -897,12 +897,28 @@
 
     function switchWatchlistTab(cat) {
       currentWatchlistCat = cat;
+      document.querySelectorAll('.market-nav-item').forEach(btn => {
+        const isActive = btn.dataset.marketCategory === cat;
+        btn.classList.toggle('bg-sky-500/15', isActive);
+        btn.classList.toggle('text-sky-400', isActive);
+        btn.classList.toggle('font-semibold', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
       document.querySelectorAll('.wl-tab').forEach(btn => {
         btn.className = 'wl-tab py-1.5 rounded-lg font-medium bg-slate-900/80 text-slate-400 hover:text-white';
       });
       const activeBtn = document.getElementById(`tab-${cat}`);
       if (activeBtn) activeBtn.className = 'wl-tab py-1.5 rounded-lg font-semibold bg-sky-500 text-white';
       renderWatchlist();
+    }
+
+    function toggleMarketsSubmenu() {
+      const submenu = document.getElementById('markets-submenu');
+      const toggle = submenu.previousElementSibling;
+      const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!isExpanded));
+      submenu.classList.toggle('hidden', isExpanded);
+      toggle.querySelector('.markets-chevron').classList.toggle('rotate-180', !isExpanded);
     }
 
     function renderPopularMarkets() {
