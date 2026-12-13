@@ -12,53 +12,165 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = __dirname;
 const PORT = Number(process.env.PORT) || 3000;
 
-const PRICE_CACHE = {
-  data: null,
-  expiresAt: 0,
-  ttlMs: 30_000
-};
+const DEFAULT_COIN_IDS = [
+  'bitcoin',
+  'ethereum',
+  'solana',
+  'binancecoin',
+  'ripple',
+  'cardano',
+  'avalanche-2',
+  'chainlink'
+];
 
-async function getLiveCryptoPrices() {
-  const now = Date.now();
-  if (PRICE_CACHE.data && now < PRICE_CACHE.expiresAt) {
-    return PRICE_CACHE.data;
+const PRICE_CACHE_TTL_MS = Number(process.env.PRICE_CACHE_TTL_MS) || 30_000;
+const priceCacheByKey = new Map();
+
+function normalizeCoinIds(rawIds) {
+  const list = Array.isArray(rawIds)
+    ? rawIds
+    : String(rawIds || '')
+        .split(',')
+        .map((id) => id.trim().toLowerCase())
+        .filter(Boolean);
+
+  const unique = [...new Set(list.length ? list : DEFAULT_COIN_IDS)].slice(0, 50);
+  return unique.join(',');
+}
+
+function jsonResponse(res, statusCode, payload, extraHeaders = {}) {
+  if (!res.headersSent) {
+    res.statusCode = statusCode;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    for (const [key, value] of Object.entries(extraHeaders)) {
+      res.setHeader(key, value);
+    }
   }
+  if (!res.writableEnded) {
+    res.end(JSON.stringify(payload));
+  }
+}
 
-  const ids = 'bitcoin,ethereum,solana,binancecoin';
+async function fetchCoinGeckoSimplePrice(ids, vsCurrencies = 'usd') {
   const url = new URL('https://api.coingecko.com/api/v3/simple/price');
   url.searchParams.set('ids', ids);
-  url.searchParams.set('vs_currencies', 'usd');
+  url.searchParams.set('vs_currencies', vsCurrencies);
   url.searchParams.set('include_24hr_change', 'true');
+  url.searchParams.set('include_24hr_vol', 'true');
+  url.searchParams.set('include_market_cap', 'true');
+  url.searchParams.set('include_last_updated_at', 'true');
 
-  const headers = {};
+  const headers = {
+    Accept: 'application/json',
+    'User-Agent': 'Nexus-Multi-Invest/1.0'
+  };
+
   if (process.env.COINGECKO_API_KEY) {
     headers['x-cg-demo-api-key'] = process.env.COINGECKO_API_KEY;
   }
 
-  const resp = await fetch(url, { headers });
-  if (!resp.ok) {
-    throw new Error(`CoinGecko error (${resp.status})`);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8_000);
+
+  try {
+    const resp = await fetch(url, { headers, signal: controller.signal });
+    if (!resp.ok) {
+      const errorText = await resp.text().catch(() => '');
+      throw new Error(`CoinGecko API returned ${resp.status}${errorText ? `: ${errorText.slice(0, 120)}` : ''}`);
+    }
+    return await resp.json();
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const json = await resp.json();
-  const payload = {
-    updatedAt: new Date().toISOString(),
-    prices: json
-  };
-
-  PRICE_CACHE.data = payload;
-  PRICE_CACHE.expiresAt = now + PRICE_CACHE.ttlMs;
-  return payload;
 }
 
-async function pricesHandler(req, res) {
+async function getLiveCryptoPrices(rawIds) {
+  const ids = normalizeCoinIds(rawIds);
+  const cacheKey = `usd:${ids}`;
+  const now = Date.now();
+  const cached = priceCacheByKey.get(cacheKey);
+
+  if (cached && now < cached.expiresAt) {
+    return {
+      ...cached.payload,
+      cached: true,
+      stale: false
+    };
+  }
+
+  try {
+    const rawPrices = await fetchCoinGeckoSimplePrice(ids, 'usd');
+    const formatted = {};
+
+    for (const id of ids.split(',')) {
+      const entry = rawPrices?.[id];
+      if (entry && typeof entry.usd === 'number') {
+        formatted[id] = {
+          id,
+          usd: entry.usd,
+          change24h: typeof entry.usd_24h_change === 'number' ? entry.usd_24h_change : 0,
+          volume24h: typeof entry.usd_24h_vol === 'number' ? entry.usd_24h_vol : 0,
+          marketCap: typeof entry.usd_market_cap === 'number' ? entry.usd_market_cap : 0,
+          lastUpdatedAt: entry.last_updated_at ? new Date(entry.last_updated_at * 1000).toISOString() : new Date().toISOString()
+        };
+      }
+    }
+
+    const payload = {
+      source: 'coingecko',
+      vsCurrency: 'usd',
+      updatedAt: new Date().toISOString(),
+      ttlMs: PRICE_CACHE_TTL_MS,
+      prices: formatted
+    };
+
+    priceCacheByKey.set(cacheKey, {
+      payload,
+      expiresAt: now + PRICE_CACHE_TTL_MS
+    });
+
+    return {
+      ...payload,
+      cached: false,
+      stale: false
+    };
+  } catch (err) {
+    if (cached?.payload) {
+      return {
+        ...cached.payload,
+        cached: true,
+        stale: true,
+        warning: err.message
+      };
+    }
+    throw err;
+  }
+}
+
+async function pricesHandler(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.status(405).json({ error: 'Method not allowed' });
+    jsonResponse(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD, OPTIONS' });
     return;
   }
 
-  const payload = await getLiveCryptoPrices();
-  res.status(200).json(payload);
+  try {
+    const requestedIds = url?.searchParams?.get('ids');
+    const data = await getLiveCryptoPrices(requestedIds);
+    if (req.method === 'HEAD') {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.end();
+      return;
+    }
+    jsonResponse(res, 200, data);
+  } catch (err) {
+    console.error('Price feed error:', err);
+    jsonResponse(res, 502, {
+      error: 'Unable to fetch live market prices right now',
+      detail: err?.message || 'Upstream price error'
+    });
+  }
 }
 
 const MIME_TYPES = {
