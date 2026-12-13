@@ -1,165 +1,358 @@
-import { sql, verifyAuth, json } from '../lib/db.js';
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Admin Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#040814] text-slate-100 min-h-screen antialiased">
+  <header class="border-b border-slate-800/80 bg-[#070d1f]/95 sticky top-0 z-20 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="text-xs uppercase tracking-widest text-emerald-400 font-semibold">Nexus Multi-Asset</div>
+        <h1 class="text-xl font-bold text-white">Admin Control Panel</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="adminIdentity" class="text-xs text-slate-400">Checking session...</span>
+        <button
+          id="refreshBtn"
+          type="button"
+          onclick="loadAdminData()"
+          class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition"
+        >
+          Refresh
+        </button>
+        <button
+          type="button"
+          onclick="logoutAdmin()"
+          class="px-3.5 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-semibold text-rose-200 transition"
+        >
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
 
-export default async function handler(req, res) {
-  const auth = await verifyAuth(req);
-  if (!auth || auth.role !== 'admin') {
-    return json(res, 403, { error: 'Admin privileges required.' });
-  }
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div id="statusBanner" class="hidden rounded-xl border px-4 py-3 text-sm"></div>
 
-  try {
-    if (req.method === 'GET') {
-      const users = await sql`SELECT id, full_name, email, phone, role, kyc_status, trade_locked, account_status, usdt_balance, btc_balance, eth_balance, created_at FROM users ORDER BY created_at DESC`;
-      const kyc = await sql`
-        SELECT k.*, u.full_name, u.email
-        FROM kyc_submissions k JOIN users u ON u.id = k.user_id
-        ORDER BY k.created_at DESC
-      `;
-      const transactions = await sql`
-        SELECT t.*, u.full_name, u.email
-        FROM transactions t JOIN users u ON u.id = t.user_id
-        ORDER BY t.created_at DESC
-      `;
-      const trades = await sql`
-        SELECT tr.*, u.full_name, u.email
-        FROM trades tr JOIN users u ON u.id = tr.user_id
-        ORDER BY tr.created_at DESC
-      `;
-      const approvals = await sql`
-        SELECT a.*, u.full_name, u.email
-        FROM approvals a JOIN users u ON u.id = a.user_id
-        ORDER BY a.created_at DESC
-      `;
-      const auditLogs = await sql`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 30`;
+    <!-- Summary Metrics -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="rounded-xl bg-[#070d1f] border border-slate-800 p-4">
+        <div class="text-xs text-slate-400">Total Users</div>
+        <div id="statUsers" class="text-2xl font-bold text-white mt-1">0</div>
+      </div>
+      <div class="rounded-xl bg-[#070d1f] border border-slate-800 p-4">
+        <div class="text-xs text-slate-400">Pending KYC</div>
+        <div id="statPendingKyc" class="text-2xl font-bold text-amber-300 mt-1">0</div>
+      </div>
+      <div class="rounded-xl bg-[#070d1f] border border-slate-800 p-4">
+        <div class="text-xs text-slate-400">Total KYC Records</div>
+        <div id="statTotalKyc" class="text-2xl font-bold text-white mt-1">0</div>
+      </div>
+      <div class="rounded-xl bg-[#070d1f] border border-slate-800 p-4">
+        <div class="text-xs text-slate-400">Transactions</div>
+        <div id="statTransactions" class="text-2xl font-bold text-emerald-300 mt-1">0</div>
+      </div>
+    </section>
 
-      return json(res, 200, { users, kyc, transactions, trades, approvals, auditLogs });
+    <!-- Pending KYC Queue -->
+    <section class="rounded-2xl bg-[#070d1f] border border-slate-800 p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-white">Pending KYC Submissions</h2>
+          <p class="text-xs text-slate-400">Approved or rejected items are removed from this queue once decided.</p>
+        </div>
+        <span id="kycCountBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          0 pending
+        </span>
+      </div>
+      <div id="kycList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="text-xs text-slate-400">Loading KYC submissions...</div>
+      </div>
+    </section>
+
+    <!-- Users & Transactions Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="rounded-2xl bg-[#070d1f] border border-slate-800 p-5 space-y-4">
+        <h2 class="text-base font-bold text-white">Users</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 pr-3">Email</th>
+                <th class="py-2 px-3">Role</th>
+                <th class="py-2 px-3">KYC</th>
+                <th class="py-2 pl-3 text-right">Balance</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y divide-slate-800/70">
+              <tr><td colspan="4" class="py-4 text-slate-400">Loading users...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="rounded-2xl bg-[#070d1f] border border-slate-800 p-5 space-y-4">
+        <h2 class="text-base font-bold text-white">Recent Transactions</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 pr-3">User / Type</th>
+                <th class="py-2 px-3">Amount</th>
+                <th class="py-2 pl-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody" class="divide-y divide-slate-800/70">
+              <tr><td colspan="3" class="py-4 text-slate-400">Loading transactions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const TOKEN_KEY = 'nexus_token';
+    const USER_KEY = 'nexus_user';
+
+    const adminData = {
+      users: [],
+      kyc: [],
+      transactions: []
+    };
+
+    function showBanner(message, type = 'info') {
+      const el = document.getElementById('statusBanner');
+      el.classList.remove(
+        'hidden',
+        'bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200',
+        'bg-rose-500/15', 'border-rose-500/40', 'text-rose-200',
+        'bg-slate-800/80', 'border-slate-700', 'text-slate-200'
+      );
+
+      if (type === 'error') {
+        el.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
+      } else if (type === 'success') {
+        el.classList.add('bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200');
+      } else {
+        el.classList.add('bg-slate-800/80', 'border-slate-700', 'text-slate-200');
+      }
+
+      el.textContent = message;
     }
 
-    if (req.method === 'POST') {
-      const { action, bypass = false } = req.body || {};
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
-      // 1. User Management (Balance, Lock, Status)
-      if (action === 'update_user') {
-        const { user_id, usdt_delta, trade_locked, account_status } = req.body;
-        if (typeof usdt_delta === 'number') {
-          await sql`UPDATE users SET usdt_balance = GREATEST(0, usdt_balance + ${usdt_delta}) WHERE id = ${user_id}`;
-        }
-        if (typeof trade_locked === 'boolean') {
-          await sql`UPDATE users SET trade_locked = ${trade_locked} WHERE id = ${user_id}`;
-        }
-        if (account_status) {
-          await sql`UPDATE users SET account_status = ${account_status} WHERE id = ${user_id}`;
-        }
-        await sql`
-          INSERT INTO audit_logs (admin_id, action, target_table, target_id, bypass_used, details)
-          VALUES (${auth.id}, 'update_user', 'users', ${user_id}, ${bypass}, ${JSON.stringify(req.body)}::jsonb)
-        `;
-        return json(res, 200, { ok: true });
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      window.location.href = '/auth.html';
+    }
+
+    async function apiAdminRequest(payload = null, method = 'GET') {
+      const token = getToken();
+      if (!token) {
+        window.location.href = '/auth.html';
+        return null;
       }
 
-      // 2. KYC Decision
-      if (action === 'decide_kyc') {
-        const { kyc_id, user_id, decision, rejection_reason } = req.body;
-        await sql`
-          UPDATE kyc_submissions
-          SET status = ${decision}, rejection_reason = ${rejection_reason || null}, reviewed_by = ${auth.id}, reviewed_at = NOW()
-          WHERE id = ${kyc_id}
-        `;
-        await sql`UPDATE users SET kyc_status = ${decision} WHERE id = ${user_id}`;
-        await sql`
-          INSERT INTO audit_logs (admin_id, action, target_table, target_id, bypass_used, details)
-          VALUES (${auth.id}, ${`kyc_${decision}`}, 'kyc_submissions', ${kyc_id}, ${bypass}, ${JSON.stringify({ user_id })}::jsonb)
-        `;
-        return json(res, 200, { ok: true });
+      const options = {
+        method,
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      };
+
+      if (payload && method !== 'GET') {
+        options.body = JSON.stringify(payload);
       }
 
-      // 3. Deposit / Withdraw Approval
-      if (action === 'decide_finance') {
-        const { tx_id, decision } = req.body;
-        const [tx] = await sql`SELECT * FROM transactions WHERE id = ${tx_id}`;
-        if (!tx) return json(res, 404, { error: 'Transaction not found.' });
+      const res = await fetch('/api/admin', options);
+      const data = await res.json().catch(() => ({}));
 
-        await sql`
-          UPDATE transactions SET status = ${decision}, reviewed_by = ${auth.id}, reviewed_at = NOW()
-          WHERE id = ${tx_id}
-        `;
-
-        if (decision === 'approved' && tx.asset === 'USDT') {
-          if (tx.tx_type === 'deposit') {
-            await sql`UPDATE users SET usdt_balance = usdt_balance + ${tx.amount} WHERE id = ${tx.user_id}`;
-          } else if (tx.tx_type === 'withdraw') {
-            await sql`UPDATE users SET usdt_balance = GREATEST(0, usdt_balance - ${tx.amount}) WHERE id = ${tx.user_id}`;
-          }
-        }
-
-        await sql`
-          INSERT INTO audit_logs (admin_id, action, target_table, target_id, bypass_used, details)
-          VALUES (${auth.id}, ${`finance_${decision}`}, 'transactions', ${tx_id}, ${bypass}, ${JSON.stringify(tx)}::jsonb)
-        `;
-        return json(res, 200, { ok: true });
+      if (res.status === 401) {
+        logoutAdmin();
+        return null;
       }
 
-      // 4. Trade Control (Force Fill, Cancel, Adjust PnL)
-      if (action === 'control_trade') {
-        const { trade_id, status, pnl_usd } = req.body;
-        const [trade] = await sql`
-          UPDATE trades
-          SET status = COALESCE(${status || null}, status),
-              pnl_usd = COALESCE(${pnl_usd ?? null}, pnl_usd),
-              controlled_by = ${auth.id}
-          WHERE id = ${trade_id}
-          RETURNING *
-        `;
-        if (trade && status === 'filled') {
-          const payout = Number(trade.amount_usd) + Number(trade.pnl_usd || 0);
-          await sql`UPDATE users SET usdt_balance = GREATEST(0, usdt_balance + ${payout}) WHERE id = ${trade.user_id}`;
-        }
-        await sql`
-          INSERT INTO audit_logs (admin_id, action, target_table, target_id, bypass_used, details)
-          VALUES (${auth.id}, 'control_trade', 'trades', ${trade_id}, ${bypass}, ${JSON.stringify({ status, pnl_usd })}::jsonb)
-        `;
-        return json(res, 200, { ok: true });
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
       }
 
-      // 5. Subscription / Buy / Sell / Invest Approval
-      if (action === 'decide_approval') {
-        const { approval_id, decision } = req.body;
-        const [app] = await sql`
-          UPDATE approvals
-          SET status = ${decision}, reviewed_by = ${auth.id}, reviewed_at = NOW()
-          WHERE id = ${approval_id}
-          RETURNING *
-        `;
-        if (app && decision === 'approved' && Number(app.amount_usd) > 0) {
-          await sql`UPDATE users SET usdt_balance = GREATEST(0, usdt_balance - ${app.amount_usd}) WHERE id = ${app.user_id}`;
-        }
-        await sql`
-          INSERT INTO audit_logs (admin_id, action, target_table, target_id, bypass_used, details)
-          VALUES (${auth.id}, ${`approval_${decision}`}, 'approvals', ${approval_id}, ${bypass}, ${JSON.stringify(app || {})}::jsonb)
-        `;
-        return json(res, 200, { ok: true });
+      return data;
+    }
+
+    function renderStats() {
+      const pendingCount = adminData.kyc.filter(item => item.status === 'pending').length;
+      document.getElementById('statUsers').textContent = adminData.users.length;
+      document.getElementById('statPendingKyc').textContent = pendingCount;
+      document.getElementById('statTotalKyc').textContent = adminData.kyc.length;
+      document.getElementById('statTransactions').textContent = adminData.transactions.length;
+      document.getElementById('kycCountBadge').textContent = `${pendingCount} pending`;
+    }
+
+    function renderKyc() {
+      const pendingKyc = adminData.kyc.filter(item => item.status === 'pending');
+      const container = document.getElementById('kycList');
+
+      if (!pendingKyc.length) {
+        container.innerHTML = '<div class="text-xs text-slate-400">No pending KYC submissions.</div>';
+        return;
       }
 
-      // 6. Neon Bypass Bulk Overrides
-      if (action === 'neon_bypass_bulk') {
-        const { mode } = req.body;
-        if (mode === 'approve_all_kyc') {
-          await sql`UPDATE kyc_submissions SET status = 'approved', reviewed_by = ${auth.id}, reviewed_at = NOW() WHERE status = 'pending'`;
-          await sql`UPDATE users SET kyc_status = 'approved' WHERE kyc_status = 'pending'`;
-        } else if (mode === 'settle_all_trades') {
-          await sql`UPDATE trades SET status = 'filled', controlled_by = ${auth.id} WHERE status IN ('open', 'pending')`;
-        } else if (mode === 'approve_all_requests') {
-          await sql`UPDATE approvals SET status = 'approved', reviewed_by = ${auth.id}, reviewed_at = NOW() WHERE status = 'pending'`;
-        }
-        await sql`
-          INSERT INTO audit_logs (admin_id, action, target_table, bypass_used, details)
-          VALUES (${auth.id}, ${`bypass_${mode}`}, 'multiple', TRUE, ${JSON.stringify({ mode })}::jsonb)
-        `;
-        return json(res, 200, { ok: true });
+      container.innerHTML = pendingKyc.map(item => `
+        <div class="rounded-xl bg-[#040814] border border-slate-800 p-4 flex flex-col justify-between space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-white">${escapeHtml(item.full_name || item.email)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(item.email)} • ${escapeHtml(item.document_type || 'ID')}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">
+                Submitted: ${item.created_at ? escapeHtml(new Date(item.created_at).toLocaleString()) : 'N/A'}
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-amber-500/20 text-amber-300">
+              ${escapeHtml(item.status)}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            ${item.front_url ? `<img src="${escapeHtml(item.front_url)}" alt="Front ID" class="h-20 w-full object-cover rounded-lg border border-slate-800">` : ''}
+            ${item.back_url ? `<img src="${escapeHtml(item.back_url)}" alt="Back ID" class="h-20 w-full object-cover rounded-lg border border-slate-800">` : ''}
+            ${item.selfie_url ? `<img src="${escapeHtml(item.selfie_url)}" alt="Selfie" class="h-20 w-full object-cover rounded-lg border border-slate-800">` : ''}
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+            <button
+              type="button"
+              onclick="decideKyc('${escapeHtml(item.id)}', '${escapeHtml(item.user_id)}', 'approved')"
+              class="flex-1 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
+            >
+              Approve KYC
+            </button>
+            <button
+              type="button"
+              onclick="decideKyc('${escapeHtml(item.id)}', '${escapeHtml(item.user_id)}', 'rejected')"
+              class="flex-1 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs transition"
+            >
+              Reject
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderUsers() {
+      const tbody = document.getElementById('usersTableBody');
+      if (!adminData.users.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-slate-400">No users found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = adminData.users.map(u => `
+        <tr>
+          <td class="py-2.5 pr-3 text-white font-medium">${escapeHtml(u.email)}</td>
+          <td class="py-2.5 px-3 text-slate-300">${escapeHtml(u.role || 'user')}</td>
+          <td class="py-2.5 px-3 text-slate-300">${escapeHtml(u.kyc_status || 'pending')}</td>
+          <td class="py-2.5 pl-3 text-right text-emerald-300 font-semibold">
+            $${Number(u.balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderTransactions() {
+      const tbody = document.getElementById('txTableBody');
+      if (!adminData.transactions.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-4 text-slate-400">No transactions found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = adminData.transactions.map(tx => `
+        <tr>
+          <td class="py-2.5 pr-3">
+            <div class="text-white font-medium">${escapeHtml(tx.email || tx.user_id || 'User')}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(tx.type || tx.asset || 'Transaction')}</div>
+          </td>
+          <td class="py-2.5 px-3 text-slate-200 font-semibold">
+            $${Number(tx.amount ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </td>
+          <td class="py-2.5 pl-3 text-slate-300">${escapeHtml(tx.status || 'completed')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderStats();
+      renderKyc();
+      renderUsers();
+      renderTransactions();
+    }
+
+    async function decideKyc(kycId, userId, decision) {
+      try {
+        showBanner(`Updating KYC status to "${decision}"...`, 'info');
+        await apiAdminRequest(
+          { action: 'decide_kyc', kycId, userId, status: decision },
+          'POST'
+        );
+
+        // Optimistically update local state so the reviewed item disappears immediately
+        adminData.kyc = adminData.kyc.map(item =>
+          String(item.id) === String(kycId) ? { ...item, status: decision } : item
+        );
+        adminData.users = adminData.users.map(u =>
+          String(u.id) === String(userId) ? { ...u, kyc_status: decision } : u
+        );
+        renderAll();
+
+        await loadAdminData(false);
+        showBanner(`KYC marked as ${decision}.`, 'success');
+      } catch (err) {
+        showBanner(err.message || 'Failed to update KYC status.', 'error');
       }
     }
 
-    return json(res, 405, { error: 'Method not allowed' });
-  } catch (err) {
-    return json(res, 500, { error: err.message });
-  }
-}
+    async function loadAdminData(showLoading = true) {
+      try {
+        if (showLoading) {
+          showBanner('Loading admin data...', 'info');
+        }
+        const data = await apiAdminRequest(null, 'GET');
+        if (!data) return;
+
+        adminData.users = Array.isArray(data.users) ? data.users : [];
+        adminData.kyc = Array.isArray(data.kyc) ? data.kyc : [];
+        adminData.transactions = Array.isArray(data.transactions) ? data.transactions : [];
+
+        const storedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+        const emailLabel = data.adminEmail || storedUser?.email || 'Admin';
+        document.getElementById('adminIdentity').textContent = `Signed in: ${emailLabel}`;
+
+        renderAll();
+        document.getElementById('statusBanner').classList.add('hidden');
+      } catch (err) {
+        showBanner(err.message || 'Unable to load admin panel.', 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAdminData();
+    });
+  </script>
+</body>
+</html>
