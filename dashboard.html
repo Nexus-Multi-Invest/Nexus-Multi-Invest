@@ -3,840 +3,1155 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nexus Markets — Member Dashboard</title>
+  <meta name="theme-color" content="#060b19" />
+  <title>Nexus Markets | Member Trading Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://s3.tradingview.com/tv.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            nexus: {
+              bg: '#060b19',
+              sidebar: '#081024',
+              card: '#0b152c',
+              cardAlt: '#0e1a36',
+              border: '#1a2b4c',
+              cyan: '#00d2ff',
+              blue: '#0066ff',
+              green: '#10b981',
+              red: '#ef4444'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #060b19;
+      color: #e2e8f0;
+    }
+    .panel {
+      background: linear-gradient(180deg, rgba(13, 24, 51, 0.92) 0%, rgba(8, 15, 34, 0.96) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+    }
+    .hero-banner {
+      background:
+        radial-gradient(circle at 68% 45%, rgba(0, 102, 255, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 82% 65%, rgba(16, 185, 129, 0.14) 0%, transparent 40%),
+        linear-gradient(125deg, #0b1834 0%, #070e21 60%, #060b19 100%);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #060b19; }
+    ::-webkit-scrollbar-thumb { background: #1e3156; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2c4678; }
+  </style>
 </head>
-<body class="bg-[#050a18] text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
-  <!-- Top Bar -->
-  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070d1f]/95 backdrop-blur">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <a href="/index.html" class="flex items-center gap-2.5 shrink-0">
-          <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950 font-black flex items-center justify-center text-sm">
-            NM
-          </div>
-          <span class="font-bold text-white tracking-tight text-base">Nexus Markets</span>
-        </a>
-      </div>
+<body class="min-h-screen antialiased selection:bg-sky-500 selection:text-white">
 
-      <div class="hidden md:flex items-center flex-1 max-w-md mx-4">
-        <div class="relative w-full">
-          <input
-            id="marketSearchInput"
-            type="text"
-            placeholder="Search markets, assets (BTC, ETH, SOL, AAPL)..."
-            class="w-full rounded-xl bg-[#0c152d] border border-slate-800 focus:border-emerald-400/60 focus:outline-none px-3.5 py-1.5 text-xs text-slate-200 placeholder-slate-500"
-          />
-        </div>
-      </div>
+  <!-- TOP TICKER & USER BAR -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060b19]/95 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-3">
 
-      <div class="flex items-center gap-2.5 shrink-0">
-        <span
-          id="kycBadge"
-          class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-        >
-          KYC: PENDING
-        </span>
-
-        <button
-          id="refreshAllBtn"
-          type="button"
-          title="Refresh balances and live prices"
-          class="p-2 rounded-lg bg-[#0c152d] hover:bg-slate-800 border border-slate-800 text-slate-300 transition"
-        >
-          ↻
+      <!-- Left: Mobile Sidebar Trigger + Brand + Live Market Tickers -->
+      <div class="flex items-center gap-3 lg:gap-5 min-w-0">
+        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white" aria-label="Toggle navigation">
+          <i data-lucide="menu" class="w-4 h-4"></i>
         </button>
 
-        <div class="flex items-center gap-2 rounded-xl bg-[#0c152d] border border-slate-800 px-3 py-1.5">
-          <div class="h-6 w-6 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-xs flex items-center justify-center" id="userAvatarInitial">
-            T
+        <a href="index.html" class="flex items-center gap-2 shrink-0">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-md shadow-sky-500/25">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 18V6l8 12V6l8 12V6" />
+            </svg>
           </div>
-          <span id="headerUsername" class="text-xs font-semibold text-white max-w-[120px] truncate">Member</span>
-          <button
-            id="logoutBtn"
-            type="button"
-            title="Sign out"
-            class="text-slate-400 hover:text-rose-300 text-xs font-semibold ml-1 transition"
-          >
-            ↪
+          <span class="font-extrabold text-sm sm:text-base tracking-tight text-white">Nexus Markets</span>
+        </a>
+
+        <!-- Top Ticker Strip -->
+        <div class="hidden xl:flex items-center gap-4 pl-3 border-l border-slate-800/80 text-xs">
+          <button onclick="selectSymbol('BTC/USDT')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
+            <span class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[10px] flex items-center justify-center">₿</span>
+            <span class="font-semibold text-white">BTC/USDT</span>
+            <span class="text-slate-200 font-medium">$68,452.32</span>
+            <span class="text-emerald-400 font-semibold">+2.54%</span>
+          </button>
+
+          <button onclick="selectSymbol('ETH/USDT')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
+            <span class="w-5 h-5 rounded-full bg-indigo-500 text-white font-bold text-[10px] flex items-center justify-center">Ξ</span>
+            <span class="font-semibold text-white">ETH/USDT</span>
+            <span class="text-slate-200 font-medium">$3,482.17</span>
+            <span class="text-emerald-400 font-semibold">+1.82%</span>
+          </button>
+
+          <button onclick="selectSymbol('GOLD')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
+            <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-bold text-[9px] flex items-center justify-center">Au</span>
+            <span class="font-semibold text-white">GOLD</span>
+            <span class="text-slate-200 font-medium">$2,955.10</span>
+            <span class="text-rose-400 font-semibold">-0.32%</span>
+          </button>
+
+          <button onclick="selectSymbol('OIL')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
+            <span class="w-5 h-5 rounded-full bg-sky-500 text-white font-bold text-[9px] flex items-center justify-center">💧</span>
+            <span class="font-semibold text-white">OIL</span>
+            <span class="text-slate-200 font-medium">$72.41</span>
+            <span class="text-emerald-400 font-semibold">+0.68%</span>
           </button>
         </div>
       </div>
+
+      <!-- Right: Search, Bell, Avatar, Member Name -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="relative hidden sm:block w-48 md:w-64">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="globalSearch" type="text" placeholder="Search markets, assets..." class="w-full bg-[#0b1326] border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition" />
+        </div>
+
+        <button onclick="openToast('All market feeds and security alerts are active.')" class="relative p-2 rounded-lg bg-[#0b1326] border border-slate-800 text-slate-300 hover:text-white transition" title="Notifications">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-1.5"></span>
+        </button>
+
+        <div class="flex items-center gap-2.5 pl-1">
+          <div id="userAvatar" class="w-8 h-8 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold text-xs flex items-center justify-center">
+            TI
+          </div>
+          <div class="hidden md:flex items-center gap-1 text-xs font-semibold text-white">
+            <span id="headerUserName">Toufik Islam</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+          </div>
+        </div>
+      </div>
+
     </div>
   </header>
 
-  <div class="max-w-[1440px] mx-auto flex flex-col lg:flex-row">
-    <!-- Left Sidebar Navigation -->
-    <aside class="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800/80 bg-[#060b19] p-4 space-y-5">
-      <nav class="space-y-1 text-xs font-medium">
-        <a href="#overviewSection" class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">
-          <span>⌂</span>
-          <span>Home</span>
-        </a>
+  <!-- MAIN SHELL: LEFT SIDEBAR + CENTER WORKSPACE + RIGHT PORTFOLIO/SUPPORT RAIL -->
+  <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-4 flex gap-4 relative">
 
-        <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-500 font-bold">Markets</div>
-        <button type="button" onclick="selectMarketCategory('stocks')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-300 hover:bg-slate-800/60 transition">
-          <span>Stocks</span>
-          <span class="text-[10px] text-slate-500">US</span>
-        </button>
-        <button type="button" onclick="selectMarketCategory('commodities')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-300 hover:bg-slate-800/60 transition">
-          <span>Commodities</span>
-          <span class="text-[10px] text-slate-500">FX/OIL</span>
-        </button>
-        <button type="button" onclick="selectMarketCategory('crypto')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-300 hover:bg-slate-800/60 transition">
-          <span>Cryptocurrencies</span>
-          <span class="text-[10px] text-emerald-400">LIVE</span>
+    <!-- LEFT NAVIGATION SIDEBAR -->
+    <aside id="leftSidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-56 shrink-0 bg-[#081024] lg:bg-transparent border-r lg:border-r-0 border-slate-800/80 p-3 lg:p-0 transition-transform -translate-x-full lg:translate-x-0 flex flex-col justify-between space-y-4">
+      <div class="panel rounded-2xl p-2.5 space-y-1 text-xs">
+        <button onclick="setNavActive(this); openToast('Viewing Home overview')" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl bg-sky-500/15 text-sky-400 font-semibold border border-sky-500/25">
+          <span class="flex items-center gap-2.5"><i data-lucide="home" class="w-4 h-4"></i> Home</span>
         </button>
 
-        <div class="pt-3 pb-1 px-3 text-[10px] uppercase tracking-wider text-slate-500 font-bold">Wallet & Plans</div>
-        <button type="button" onclick="openActionModal('deposit')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-slate-800/60 transition">
-          <span>+</span>
-          <span>Deposit</span>
-        </button>
-        <button type="button" onclick="openActionModal('withdraw')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-slate-800/60 transition">
-          <span>↗</span>
-          <span>Withdraw</span>
-        </button>
-        <button type="button" onclick="openActionModal('transfer')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-slate-800/60 transition">
-          <span>⇄</span>
-          <span>Transfer</span>
-        </button>
-        <button type="button" onclick="openActionModal('request_plan')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-slate-800/60 transition">
-          <span>★</span>
-          <span>VIP & Investment Plans</span>
-        </button>
-      </nav>
-
-      <div class="rounded-xl bg-[#0b1328] border border-slate-800 p-3.5 space-y-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold text-slate-300">Price Engine</span>
-          <span id="priceFeedStatus" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">
-            CONNECTING
-          </span>
+        <!-- Markets Group -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between px-3 py-2 text-slate-300 font-medium">
+            <span class="flex items-center gap-2.5"><i data-lucide="layout-grid" class="w-4 h-4 text-sky-400"></i> Markets</span>
+            <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-500"></i>
+          </div>
+          <div class="pl-5 space-y-0.5 text-slate-400">
+            <button onclick="switchWatchlistTab('stocks')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+              <i data-lucide="trending-up" class="w-3.5 h-3.5 text-slate-400"></i> Stocks
+            </button>
+            <button onclick="switchWatchlistTab('commodities')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+              <i data-lucide="coins" class="w-3.5 h-3.5 text-amber-400"></i> Commodities
+            </button>
+            <button onclick="switchWatchlistTab('crypto')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+              <i data-lucide="bitcoin" class="w-3.5 h-3.5 text-purple-400"></i> Cryptocurrencies
+            </button>
+          </div>
         </div>
-        <p id="priceUpdatedAt" class="text-[11px] text-slate-500">Waiting for /api/prices...</p>
+
+        <!-- Trade Group -->
+        <div class="pt-1 border-t border-slate-800/70">
+          <div class="flex items-center justify-between px-3 py-2 text-slate-300 font-medium">
+            <span class="flex items-center gap-2.5"><i data-lucide="arrow-left-right" class="w-4 h-4 text-sky-400"></i> Trade</span>
+            <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-500"></i>
+          </div>
+          <div class="pl-5 space-y-0.5 text-slate-400">
+            <button onclick="openFinanceModal('transfer')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i> Convert
+            </button>
+
+            <div class="pt-1">
+              <div class="flex items-center gap-2 px-2.5 py-1 text-slate-300 font-medium">
+                <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-emerald-400"></i> Stocks Trading
+              </div>
+              <div class="pl-4 space-y-0.5 text-[11px]">
+                <button onclick="openTradeModal('AAPL', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Day Trading</button>
+                <button onclick="openTradeModal('AAPL', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Buy &amp; Sell</button>
+                <button onclick="openTradeModal('MSFT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Long-Term Investment</button>
+              </div>
+            </div>
+
+            <div class="pt-1">
+              <div class="flex items-center gap-2 px-2.5 py-1 text-slate-300 font-medium">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i> Commodities Trading
+              </div>
+              <div class="pl-4 space-y-0.5 text-[11px]">
+                <button onclick="openTradeModal('GOLD', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Day Trading</button>
+                <button onclick="openTradeModal('GOLD', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Buy &amp; Sell</button>
+                <button onclick="openTradeModal('OIL', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Long-Term Investment</button>
+                <button onclick="openTradeModal('OIL', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Futures Trading</button>
+              </div>
+            </div>
+
+            <div class="pt-1">
+              <div class="flex items-center gap-2 px-2.5 py-1 text-slate-300 font-medium">
+                <i data-lucide="wallet" class="w-3.5 h-3.5 text-indigo-400"></i> Crypto Trading
+              </div>
+              <div class="pl-4 space-y-0.5 text-[11px]">
+                <button onclick="openTradeModal('BTC/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Spot Trading</button>
+                <button onclick="openTradeModal('BTC/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Futures Trading</button>
+                <button onclick="openTradeModal('ETH/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Perpetual Trading</button>
+                <button onclick="openTradeModal('ETH/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Margin Trading</button>
+                <button onclick="openTradeModal('BTC/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Options Trading</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Staking / AI Auto Trade / Deposit / Withdraw -->
+        <div class="pt-1 border-t border-slate-800/70 space-y-0.5 text-slate-300">
+          <button onclick="openToast('Staking pools available for ETH, USDT, and BTC.')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
+            <i data-lucide="percent" class="w-4 h-4 text-sky-400"></i> Staking
+          </button>
+          <button onclick="openToast('AI Auto Trade strategies ready to configure.')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
+            <i data-lucide="bot" class="w-4 h-4 text-cyan-400"></i> AI Auto Trade
+          </button>
+          <button onclick="openFinanceModal('deposit')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
+            <i data-lucide="plus-square" class="w-4 h-4 text-emerald-400"></i> Deposit
+          </button>
+          <button onclick="openFinanceModal('withdraw')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-rose-400"></i> Withdraw
+          </button>
+        </div>
+
+        <!-- Account & Settings -->
+        <div class="pt-1 border-t border-slate-800/70 space-y-0.5 text-slate-300">
+          <a href="auth.html" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400"></i> Account
+          </a>
+          <button onclick="openToast('Account preferences saved locally.')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
+            <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i> Settings
+          </button>
+        </div>
+      </div>
+
+      <!-- Referral Promo Card -->
+      <div class="rounded-2xl p-4 bg-gradient-to-br from-blue-600/25 via-indigo-700/20 to-slate-900 border border-sky-500/25 space-y-2">
+        <div class="flex items-start gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300 shrink-0">
+            <i data-lucide="gift" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">Invite Friends &amp; Get Rewarded</div>
+            <p class="text-[11px] text-slate-300 leading-snug mt-0.5">Earn up to 40% commission on every Trade.</p>
+          </div>
+        </div>
+        <button onclick="openToast('Referral link copied: nexusmarkets.com/ref/nexus-member')" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300 pt-1">
+          Refer Now <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
-    <main id="overviewSection" class="flex-1 p-4 sm:p-6 space-y-6 min-w-0">
-      <div id="dashboardBanner" class="hidden rounded-xl border px-4 py-3 text-xs sm:text-sm"></div>
+    <!-- CENTER + RIGHT WORKSPACE -->
+    <main class="flex-1 min-w-0 space-y-4">
 
-      <!-- Hero Banner -->
-      <section class="rounded-2xl bg-gradient-to-r from-[#0b1530] via-[#0a1329] to-[#081b29] border border-slate-800/90 p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-        <div class="space-y-3 max-w-2xl">
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            Trade Across Global Markets
-          </h1>
-          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span class="text-cyan-300">Stocks</span>
-            <span class="text-slate-600">•</span>
-            <span class="text-emerald-300">Commodities</span>
-            <span class="text-slate-600">•</span>
-            <span class="text-amber-300">Cryptocurrencies</span>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-400">
-            One account. Live crypto quotes via CoinGecko, interactive TradingView charts, and instant requests backed by Neon Postgres.
-          </p>
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onclick="focusWatchlist()"
-              class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition"
-            >
-              Explore Markets →
-            </button>
-            <button
-              type="button"
-              onclick="openActionModal('request_plan')"
-              class="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold transition"
-            >
-              Request Investment Plan
-            </button>
-          </div>
-        </div>
+      <!-- TOP GRID: CENTER MAIN COLUMN (8 cols on xl) + RIGHT PORTFOLIO & SUPPORT RAIL (4 cols on xl) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
 
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-          <div class="rounded-xl bg-[#060c1d]/90 border border-slate-800 px-4 py-2.5">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400">BTC / USD Live</div>
-            <div id="heroBtcPrice" class="text-base font-extrabold text-white mt-0.5">$--.--</div>
-          </div>
-          <div class="rounded-xl bg-[#060c1d]/90 border border-slate-800 px-4 py-2.5">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400">24h Change</div>
-            <div id="heroBtcChange" class="text-base font-extrabold text-emerald-400 mt-0.5">--%</div>
-          </div>
-        </div>
-      </section>
+        <!-- CENTER COLUMN (8 cols) -->
+        <div class="xl:col-span-8 space-y-4">
 
-      <!-- Watchlist & TradingView Chart Grid -->
-      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <!-- Market Watchlist -->
-        <div class="xl:col-span-5 rounded-2xl bg-[#070d1f] border border-slate-800/90 p-5 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-bold text-white">Market Watchlist</h2>
-            <div class="flex items-center gap-1 bg-[#040814] p-1 rounded-xl border border-slate-800 text-[11px] font-semibold">
-              <button id="tabCrypto" type="button" onclick="setWatchlistTab('crypto')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300">
-                Crypto
-              </button>
-              <button id="tabStocks" type="button" onclick="setWatchlistTab('stocks')" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">
-                Stocks
-              </button>
-              <button id="tabCommodities" type="button" onclick="setWatchlistTab('commodities')" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">
-                Commodities
-              </button>
+          <!-- HERO BANNER -->
+          <section class="hero-banner rounded-2xl p-5 sm:p-7 relative overflow-hidden min-h-[210px] flex flex-col justify-between">
+            <div class="relative z-10 max-w-md space-y-2.5">
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                Trade Across Global Markets
+              </h1>
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                <span class="text-amber-400">Stocks</span>
+                <span class="text-slate-500">•</span>
+                <span class="text-sky-400">Commodities</span>
+                <span class="text-slate-500">•</span>
+                <span class="text-purple-400">Cryptocurrencies</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-300">One account. Endless opportunities.</p>
+              <div class="pt-1">
+                <a href="#popular-markets" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-xs font-semibold text-white shadow-lg shadow-sky-500/25 transition">
+                  Explore Markets <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+              </div>
             </div>
-          </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-slate-800/80 text-[11px] text-slate-400">
-                  <th class="py-2 pr-2">Symbol</th>
-                  <th class="py-2 px-2 text-right">Price</th>
-                  <th class="py-2 pl-2 text-right">24h Change</th>
-                </tr>
-              </thead>
-              <tbody id="watchlistBody" class="divide-y divide-slate-800/60 text-xs">
-                <tr>
-                  <td colspan="3" class="py-6 text-center text-slate-400">Loading live market prices...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- TradingView Chart Card -->
-        <div class="xl:col-span-7 rounded-2xl bg-[#070d1f] border border-slate-800/90 p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="h-9 w-9 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold flex items-center justify-center text-sm" id="activeAssetBadge">
+            <!-- Decorative Bull + Oil + Bitcoin Graphics -->
+            <div class="hidden md:flex items-end gap-3 absolute right-6 bottom-4 pointer-events-none select-none">
+              <div class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-sky-400/30 text-sky-300 text-xs font-bold">OIL $72.41</div>
+              <div class="px-3.5 py-2 rounded-xl bg-blue-600/20 border border-sky-400/40 text-white text-xs font-extrabold shadow-lg">BULLISH TREND</div>
+              <div class="w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white font-black text-xl shadow-xl shadow-orange-500/30 border border-amber-200/40">
                 ₿
               </div>
+            </div>
+          </section>
+
+          <!-- MIDDLE SPLIT: WATCHLIST (4 cols) + MAIN CHART (8 cols) -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+
+            <!-- MARKET WATCHLIST (5 cols) -->
+            <section class="md:col-span-5 panel rounded-2xl p-4 flex flex-col justify-between">
               <div>
-                <div class="flex items-center gap-2">
-                  <span id="activePairTitle" class="text-sm font-bold text-white">BTC/USD</span>
-                  <span id="activeChangePill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300">
-                    --%
-                  </span>
+                <div class="flex items-center justify-between mb-3">
+                  <h2 class="text-sm font-bold text-white">Market Watchlist</h2>
+                  <button onclick="openToast('Watchlist synced')" class="text-slate-400 hover:text-white">
+                    <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                  </button>
                 </div>
-                <div id="activeAssetSubtitle" class="text-xs text-slate-400">Bitcoin • BINANCE:BTCUSDT</div>
+
+                <!-- Tabs -->
+                <div class="grid grid-cols-3 gap-1.5 mb-3 text-xs">
+                  <button id="tab-stocks" onclick="switchWatchlistTab('stocks')" class="wl-tab py-1.5 rounded-lg font-semibold bg-sky-500 text-white">Stocks</button>
+                  <button id="tab-commodities" onclick="switchWatchlistTab('commodities')" class="wl-tab py-1.5 rounded-lg font-medium bg-slate-900/80 text-slate-400 hover:text-white">Commodities</button>
+                  <button id="tab-crypto" onclick="switchWatchlistTab('crypto')" class="wl-tab py-1.5 rounded-lg font-medium bg-slate-900/80 text-slate-400 hover:text-white">Crypto</button>
+                </div>
+
+                <!-- Column Headers -->
+                <div class="grid grid-cols-12 text-[10px] font-medium text-slate-400 px-1.5 pb-1.5 border-b border-slate-800/80">
+                  <div class="col-span-5">Symbol</div>
+                  <div class="col-span-4 text-right">Price</div>
+                  <div class="col-span-3 text-right">24h Change</div>
+                </div>
+
+                <!-- Rows -->
+                <div id="watchlistRows" class="divide-y divide-slate-800/60 mt-1"></div>
+              </div>
+
+              <div class="pt-3 mt-2 border-t border-slate-800/80">
+                <a href="#popular-markets" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300">
+                  View All Stocks <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+              </div>
+            </section>
+
+            <!-- INTERACTIVE ASSET CHART (7 cols) -->
+            <section class="md:col-span-7 panel rounded-2xl p-4 flex flex-col justify-between">
+              <div>
+                <!-- Asset Header -->
+                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800/80">
+                  <div class="flex items-center gap-2.5">
+                    <div id="chartBadge" class="w-8 h-8 rounded-full bg-amber-500 text-slate-950 font-extrabold text-sm flex items-center justify-center">₿</div>
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span id="chartSymbol" class="text-sm font-bold text-white">BTC/USDT</span>
+                        <span id="chartChange" class="text-xs font-semibold text-emerald-400">+2.54%</span>
+                      </div>
+                      <div id="chartName" class="text-[11px] text-slate-400">Bitcoin</div>
+                    </div>
+                    <div id="chartPrice" class="text-base sm:text-lg font-extrabold text-white ml-2">$68,452.32</div>
+                  </div>
+                  <button onclick="openTradeModal(currentSymbol, 'Buy')" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-semibold transition">
+                    Trade
+                  </button>
+                </div>
+
+                <!-- Timeframe Bar -->
+                <div class="flex items-center justify-between py-2 text-[11px] text-slate-400">
+                  <div class="flex items-center gap-1">
+                    <button onclick="setTimeframe(this)" class="tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white">1m</button>
+                    <button onclick="setTimeframe(this)" class="tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white">5m</button>
+                    <button onclick="setTimeframe(this)" class="tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white">15m</button>
+                    <button onclick="setTimeframe(this)" class="tf-chip px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 font-semibold">1h</button>
+                    <button onclick="setTimeframe(this)" class="tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white">4h</button>
+                    <button onclick="setTimeframe(this)" class="tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white">1D</button>
+                  </div>
+                  <button onclick="openToast('Technical indicators: MA(20), RSI(14), Volume')" class="hidden sm:flex items-center gap-1 text-slate-400 hover:text-white">
+                    <i data-lucide="activity" class="w-3.5 h-3.5"></i> Indicators
+                  </button>
+                </div>
+
+                <!-- Chart Canvas Area -->
+                <div class="grid grid-cols-12 gap-1 bg-[#060c1b] border border-slate-800/80 rounded-xl p-2.5 h-56">
+                  <!-- Left Drawing Tools -->
+                  <div class="col-span-1 flex flex-col items-center justify-between py-1 text-slate-500 border-r border-slate-800/60 pr-1">
+                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5 hover:text-slate-300 cursor-pointer"></i>
+                    <i data-lucide="minus" class="w-3.5 h-3.5 hover:text-slate-300 cursor-pointer"></i>
+                    <i data-lucide="square" class="w-3.5 h-3.5 hover:text-slate-300 cursor-pointer"></i>
+                    <i data-lucide="type" class="w-3.5 h-3.5 hover:text-slate-300 cursor-pointer"></i>
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5 hover:text-rose-400 cursor-pointer"></i>
+                  </div>
+
+                  <!-- Main Chart SVG -->
+                  <div class="col-span-11 relative pl-1">
+                    <svg id="mainAreaChart" viewBox="0 0 420 185" class="w-full h-full">
+                      <defs>
+                        <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#10b981" stop-opacity="0.32" />
+                          <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
+                        </linearGradient>
+                      </defs>
+                      <!-- Horizontal price grid -->
+                      <line x1="0" y1="25" x2="375" y2="25" stroke="#162440" stroke-dasharray="2,2" />
+                      <line x1="0" y1="60" x2="375" y2="60" stroke="#162440" stroke-dasharray="2,2" />
+                      <line x1="0" y1="95" x2="375" y2="95" stroke="#162440" stroke-dasharray="2,2" />
+                      <line x1="0" y1="130" x2="375" y2="130" stroke="#162440" stroke-dasharray="2,2" />
+
+                      <!-- Y-Axis Labels -->
+                      <text x="380" y="28" fill="#64748b" font-size="8">72,000.00</text>
+                      <text x="380" y="63" fill="#64748b" font-size="8">70,000.00</text>
+                      <rect x="377" y="76" width="42" height="13" rx="2" fill="#10b981" />
+                      <text x="380" y="85" fill="#060b19" font-size="7.5" font-weight="bold">68,452.32</text>
+                      <text x="380" y="108" fill="#64748b" font-size="8">66,000.00</text>
+                      <text x="380" y="133" fill="#64748b" font-size="8">64,000.00</text>
+                      <text x="380" y="156" fill="#64748b" font-size="8">62,000.00</text>
+
+                      <!-- Area + Line -->
+                      <path id="chartAreaPath" d="M0 148 L35 142 L70 120 L105 128 L140 105 L175 112 L210 78 L245 64 L280 86 L315 58 L350 74 L375 82 L375 162 L0 162 Z" fill="url(#areaFill)" />
+                      <path id="chartLinePath" d="M0 148 L35 142 L70 120 L105 128 L140 105 L175 112 L210 78 L245 64 L280 86 L315 58 L350 74 L375 82" fill="none" stroke="#10b981" stroke-width="2" />
+
+                      <!-- Volume bars at bottom -->
+                      <g id="mainVolBars" opacity="0.55"></g>
+
+                      <!-- X-Axis Time Labels -->
+                      <text x="10" y="178" fill="#64748b" font-size="8">12:00</text>
+                      <text x="58" y="178" fill="#64748b" font-size="8">18:00</text>
+                      <text x="108" y="178" fill="#64748b" font-size="8">27</text>
+                      <text x="155" y="178" fill="#64748b" font-size="8">06:00</text>
+                      <text x="205" y="178" fill="#64748b" font-size="8">12:00</text>
+                      <text x="255" y="178" fill="#64748b" font-size="8">18:00</text>
+                      <text x="305" y="178" fill="#64748b" font-size="8">28</text>
+                      <text x="348" y="178" fill="#64748b" font-size="8">06:00</text>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- OHLC Footer Strip -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] text-slate-400">
+                <div class="flex items-center gap-2">
+                  <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 font-bold text-[10px]">17</span>
+                  <span>O: <strong class="text-slate-200">68,120.45</strong></span>
+                  <span>H: <strong class="text-slate-200">68,780.12</strong></span>
+                  <span>L: <strong class="text-slate-200">67,980.33</strong></span>
+                  <span>C: <strong class="text-emerald-400">68,452.32</strong></span>
+                  <span class="text-emerald-400">+332.17 (+0.49%)</span>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+
+        <!-- RIGHT RAIL (4 cols): PORTFOLIO BALANCE + TOP GAINERS/LOSERS + CUSTOMER SUPPORT -->
+        <div class="xl:col-span-4 space-y-4">
+
+          <!-- TOTAL BALANCE & WALLETS -->
+          <section class="panel rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+                  <span>Total Balance</span>
+                  <button onclick="toggleBalanceMask()" class="text-slate-400 hover:text-white" title="Toggle balance visibility">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span id="totalBalanceDisplay" class="text-2xl font-extrabold text-white">$1,245.67</span>
+                  <span class="text-xs font-semibold text-slate-300">USD</span>
+                </div>
+              </div>
+              <span class="text-xs font-semibold text-emerald-400">+112.45% (24h)</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="openFinanceModal('deposit')" class="py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-xs font-bold text-white shadow-md shadow-sky-500/20 transition">
+                Deposit
+              </button>
+              <button onclick="openFinanceModal('withdraw')" class="py-2 px-3 rounded-xl bg-[#0b1326] hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                Withdraw
+              </button>
+              <button onclick="openFinanceModal('transfer')" class="py-2 px-3 rounded-xl bg-[#0b1326] hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                Transfer
+              </button>
+            </div>
+
+            <!-- Asset Balances -->
+            <div class="divide-y divide-slate-800/80 text-xs pt-1">
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-[11px] flex items-center justify-center">₮</span>
+                  <span class="font-semibold text-white">USDT</span>
+                </div>
+                <div class="flex items-center gap-2 font-semibold text-slate-200">
+                  <span id="usdtBalanceDisplay">842.50</span>
+                  <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500"></i>
+                </div>
+              </div>
+
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">₿</span>
+                  <span class="font-semibold text-white">BTC</span>
+                </div>
+                <div class="text-right">
+                  <div id="btcQtyDisplay" class="font-semibold text-slate-200">0.0124</div>
+                  <div id="btcUsdDisplay" class="text-[11px] text-slate-400">$847.32</div>
+                </div>
+              </div>
+
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-full bg-indigo-500 text-white font-bold text-xs flex items-center justify-center">Ξ</span>
+                  <span class="font-semibold text-white">ETH</span>
+                </div>
+                <div class="text-right">
+                  <div id="ethQtyDisplay" class="font-semibold text-slate-200">0.2487</div>
+                  <div id="ethUsdDisplay" class="text-[11px] text-slate-400">$865.20</div>
+                </div>
               </div>
             </div>
 
-            <div class="flex items-center gap-3">
-              <div id="activeLivePrice" class="text-xl sm:text-2xl font-extrabold text-white">$--.--</div>
-              <button
-                type="button"
-                onclick="openActionModal('request_plan')"
-                class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
-              >
-                Trade / Invest
+            <div class="pt-1">
+              <button onclick="openFinanceModal('deposit')" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300">
+                View Wallet <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
               </button>
             </div>
+          </section>
+
+          <!-- TOP GAINERS & TOP LOSERS + CUSTOMER SUPPORT -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+            <!-- GAINERS & LOSERS -->
+            <section class="panel rounded-2xl p-3.5 space-y-3">
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-bold mb-2">
+                  <span class="text-white">Top Gainers</span>
+                  <span class="text-slate-500">24h</span>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">NVDA</span>
+                    <span class="text-slate-300">$875.21</span>
+                    <span class="text-emerald-400 font-semibold">+4.82%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">AMD</span>
+                    <span class="text-slate-300">$420.17</span>
+                    <span class="text-emerald-400 font-semibold">+3.76%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">META</span>
+                    <span class="text-slate-300">$604.32</span>
+                    <span class="text-emerald-400 font-semibold">+3.21%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">NFLX</span>
+                    <span class="text-slate-300">$587.12</span>
+                    <span class="text-emerald-400 font-semibold">+2.96%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">DIS</span>
+                    <span class="text-slate-300">$112.45</span>
+                    <span class="text-emerald-400 font-semibold">+2.64%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-800/80">
+                <div class="flex items-center justify-between text-[11px] font-bold mb-2">
+                  <span class="text-white">Top Losers</span>
+                  <span class="text-slate-500">24h</span>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">PLTR</span>
+                    <span class="text-slate-300">$24.83</span>
+                    <span class="text-rose-400 font-semibold">-3.45%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">INTC</span>
+                    <span class="text-slate-300">$32.17</span>
+                    <span class="text-rose-400 font-semibold">-2.87%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">BABA</span>
+                    <span class="text-slate-300">$72.45</span>
+                    <span class="text-rose-400 font-semibold">-2.41%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">UBER</span>
+                    <span class="text-slate-300">$68.32</span>
+                    <span class="text-rose-400 font-semibold">-2.12%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-200">PYPL</span>
+                    <span class="text-slate-300">$78.21</span>
+                    <span class="text-rose-400 font-semibold">-1.98%</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- CUSTOMER SUPPORT -->
+            <section class="panel rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                    <i data-lucide="headset" class="w-4 h-4"></i>
+                  </div>
+                  <h2 class="text-sm font-bold text-white">Customer Support</h2>
+                </div>
+                <p class="text-[11px] text-slate-400">We're here to help you 24/7</p>
+
+                <div class="space-y-2 pt-1">
+                  <button onclick="openToast('Live Chat connected with Nexus specialist.')" class="w-full flex items-center justify-between p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800/80 text-left transition">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="message-square" class="w-3.5 h-3.5 text-sky-400"></i>
+                      <div>
+                        <div class="text-[11px] font-semibold text-white">Live Chat</div>
+                        <div class="text-[10px] text-slate-400">Chat with our support team</div>
+                      </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500"></i>
+                  </button>
+
+                  <button onclick="openToast('Email support: support@nexusmarkets.com')" class="w-full flex items-center justify-between p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800/80 text-left transition">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-400"></i>
+                      <div>
+                        <div class="text-[11px] font-semibold text-white">Email Support</div>
+                        <div class="text-[10px] text-sky-400 truncate">support@nexusmarkets.com</div>
+                      </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500"></i>
+                  </button>
+
+                  <button onclick="openToast('Help Center guides loaded.')" class="w-full flex items-center justify-between p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800/80 text-left transition">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="help-circle" class="w-3.5 h-3.5 text-sky-400"></i>
+                      <div>
+                        <div class="text-[11px] font-semibold text-white">Help Center</div>
+                        <div class="text-[10px] text-slate-400">Find answers to common questions</div>
+                      </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500"></i>
+                  </button>
+
+                  <button onclick="openToast('Support line: +1 (800) 123-4567')" class="w-full flex items-center justify-between p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800/80 text-left transition">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="phone" class="w-3.5 h-3.5 text-sky-400"></i>
+                      <div>
+                        <div class="text-[11px] font-semibold text-white">Call Us</div>
+                        <div class="text-[10px] text-sky-400">+1 (800) 123-4567</div>
+                      </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-800/80 text-[10px] text-slate-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>24/7 Support • Fast • Secure • Reliable</span>
+              </div>
+            </section>
+
           </div>
-
-          <div id="tvChartContainer" class="h-[360px] w-full rounded-xl overflow-hidden border border-slate-800 bg-[#040814]"></div>
         </div>
-      </section>
+      </div>
 
-      <!-- Account Balance & Quick Actions -->
-      <section class="rounded-2xl bg-[#070d1f] border border-slate-800/90 p-5 space-y-5">
+      <!-- POPULAR MARKETS STRIP -->
+      <section id="popular-markets" class="panel rounded-2xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="text-xs text-slate-400 font-medium">Total Balance</div>
-            <div class="flex items-baseline gap-2 mt-1">
-              <span id="totalBalance" class="text-3xl font-extrabold text-white">$0.00</span>
-              <span class="text-xs font-semibold text-slate-400">USD</span>
+          <div class="flex items-center gap-3">
+            <h2 class="text-sm font-bold text-white">Popular Markets</h2>
+            <div class="flex items-center gap-1 text-xs">
+              <button onclick="filterPopular('stocks', this)" class="pop-tab px-2.5 py-1 rounded-md bg-slate-800 text-sky-400 font-semibold">Stocks</button>
+              <button onclick="filterPopular('commodities', this)" class="pop-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-white">Commodities</button>
+              <button onclick="filterPopular('crypto', this)" class="pop-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-white">Crypto</button>
             </div>
           </div>
-          <span id="neonLiveBadge" class="text-xs font-bold text-emerald-400">Neon Live</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button
-            type="button"
-            onclick="openActionModal('deposit')"
-            class="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition"
-          >
-            Deposit
-          </button>
-          <button
-            type="button"
-            onclick="openActionModal('withdraw')"
-            class="py-2.5 px-4 rounded-xl bg-[#0d162e] hover:bg-slate-800 border border-slate-700 text-white font-bold text-xs transition"
-          >
-            Withdraw
-          </button>
-          <button
-            type="button"
-            onclick="openActionModal('transfer')"
-            class="py-2.5 px-4 rounded-xl bg-[#0d162e] hover:bg-slate-800 border border-slate-700 text-white font-bold text-xs transition"
-          >
-            Transfer
+          <button onclick="filterPopular('all', this)" class="text-xs font-semibold text-sky-400 hover:text-sky-300 inline-flex items-center gap-1">
+            View All Markets <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
           </button>
         </div>
 
-        <!-- Recent Activity Table -->
-        <div class="pt-2 border-t border-slate-800/80">
-          <h3 class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-3">Recent Account Activity</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400">
-                  <th class="py-2 pr-3">Type</th>
-                  <th class="py-2 px-3">Details</th>
-                  <th class="py-2 px-3 text-right">Amount</th>
-                  <th class="py-2 pl-3 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody id="recentActivityBody" class="divide-y divide-slate-800/60">
-                <tr>
-                  <td colspan="4" class="py-4 text-slate-400">No recent activity loaded yet.</td>
-                </tr>
-              </tbody>
-            </table>
+        <div id="popularMarketsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+      </section>
+
+      <!-- BOTTOM POSITIONS & ECONOMIC CALENDAR BAR -->
+      <section class="panel rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-5">
+          <button onclick="switchBottomTab('open')" id="botTabOpen" class="font-semibold text-sky-400 border-b-2 border-sky-400 pb-1">
+            Open Positions (<span id="openPositionsCount">0</span>)
+          </button>
+          <button onclick="switchBottomTab('pending')" id="botTabPending" class="font-medium text-slate-400 hover:text-white pb-1">
+            Pending Orders (<span id="pendingOrdersCount">0</span>)
+          </button>
+          <button onclick="switchBottomTab('history')" id="botTabHistory" class="font-medium text-slate-400 hover:text-white pb-1">
+            Order History
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between lg:justify-end gap-4">
+          <div class="flex items-center gap-2 text-slate-400">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="font-semibold text-slate-200">Economic Calendar</span>
           </div>
+          <button onclick="openToast('Upcoming: US Core CPI & FOMC Rate Decision')" class="text-sky-400 hover:text-sky-300 font-semibold inline-flex items-center gap-1">
+            View All <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
         </div>
       </section>
+
+      <!-- DYNAMIC POSITION / ORDER TABLE -->
+      <section id="positionsTableWrap" class="panel rounded-2xl p-4 overflow-x-auto">
+        <div id="positionsContent" class="text-xs text-slate-400">
+          No open positions yet. Click <strong class="text-emerald-400">Buy</strong> or <strong class="text-rose-400">Sell</strong> on any asset in Popular Markets to place a trade.
+        </div>
+      </section>
+
     </main>
   </div>
 
-  <!-- Action Modal (Deposit / Withdraw / Transfer / Request Investment Plan) -->
-  <div id="actionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-2xl bg-[#080f24] border border-slate-700 p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 id="actionModalTitle" class="text-base font-bold text-white">Action</h3>
-        <button type="button" onclick="closeActionModal()" class="text-slate-400 hover:text-white text-lg leading-none">×</button>
+  <!-- TRADE EXECUTION MODAL -->
+  <div id="tradeModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 id="tradeModalTitle" class="text-base font-bold text-white">Place Order</h3>
+          <p id="tradeModalSubtitle" class="text-xs text-slate-400"></p>
+        </div>
+        <button onclick="closeTradeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-
-      <form id="actionModalForm" class="space-y-4">
-        <input type="hidden" id="actionTypeInput" value="deposit" />
-
-        <div id="planSelectWrapper" class="hidden space-y-1.5">
-          <label for="planNameInput" class="block text-xs font-semibold text-slate-300">Investment Plan</label>
-          <select id="planNameInput" class="w-full rounded-xl bg-[#040814] border border-slate-700 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none">
-            <option value="Starter Yield Plan (6% APY)">Starter Yield Plan (6% APY)</option>
-            <option value="Global Multi-Asset Growth (12% APY)">Global Multi-Asset Growth (12% APY)</option>
-            <option value="VIP Institutional Quant (18% APY)">VIP Institutional Quant (18% APY)</option>
-          </select>
+      <form onsubmit="executeTradeOrder(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="sideBuyBtn" onclick="setTradeSide('Buy')" class="py-2 rounded-xl font-bold bg-emerald-500 text-slate-950">Buy</button>
+          <button type="button" id="sideSellBtn" onclick="setTradeSide('Sell')" class="py-2 rounded-xl font-bold bg-slate-800 text-slate-300">Sell</button>
         </div>
-
-        <div id="recipientWrapper" class="hidden space-y-1.5">
-          <label for="recipientInput" class="block text-xs font-semibold text-slate-300">Recipient Email or Username</label>
-          <input
-            id="recipientInput"
-            type="text"
-            placeholder="member@example.com"
-            class="w-full rounded-xl bg-[#040814] border border-slate-700 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
-          />
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Amount (USD)</label>
+          <input id="tradeAmountInput" type="number" min="10" step="10" value="250" required class="w-full bg-[#060c1b] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
         </div>
-
-        <div class="space-y-1.5">
-          <label for="amountInput" class="block text-xs font-semibold text-slate-300">Amount (USD)</label>
-          <input
-            id="amountInput"
-            type="number"
-            step="0.01"
-            min="1"
-            required
-            placeholder="100.00"
-            class="w-full rounded-xl bg-[#040814] border border-slate-700 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
-          />
+        <div class="flex items-center justify-between text-slate-400 bg-[#060c1b] p-2.5 rounded-xl border border-slate-800/80">
+          <span>Available USDT Balance</span>
+          <span id="modalUsdtAvailable" class="text-emerald-400 font-bold">842.50 USDT</span>
         </div>
-
-        <div class="space-y-1.5">
-          <label for="noteInput" class="block text-xs font-semibold text-slate-300">Reference / Method Note</label>
-          <input
-            id="noteInput"
-            type="text"
-            placeholder="e.g. USDT ERC20 / Bank transfer"
-            class="w-full rounded-xl bg-[#040814] border border-slate-700 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
-          />
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onclick="closeActionModal()"
-            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition"
-          >
-            Cancel
-          </button>
-          <button
-            id="actionModalSubmitBtn"
-            type="submit"
-            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition"
-          >
-            Submit
-          </button>
-        </div>
+        <button type="submit" id="confirmTradeBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 font-bold text-sm text-white hover:brightness-110 transition">
+          Confirm Order
+        </button>
       </form>
     </div>
   </div>
 
+  <!-- DEPOSIT / WITHDRAW / TRANSFER MODAL -->
+  <div id="financeModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="financeModalTitle" class="text-base font-bold text-white">Wallet Action</h3>
+        <button onclick="closeFinanceModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitFinanceAction(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Asset</label>
+          <select id="financeAssetSelect" class="w-full bg-[#060c1b] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+            <option value="USDT">USDT</option>
+            <option value="BTC">BTC</option>
+            <option value="ETH">ETH</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Amount</label>
+          <input id="financeAmountInput" type="number" min="1" step="any" value="100" required class="w-full bg-[#060c1b] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 font-bold text-sm text-white hover:brightness-110 transition">
+          Submit Request
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-[#0c1834] border border-sky-400/40 px-4 py-3 text-xs text-white shadow-2xl">
+    <span id="toastMessage"></span>
+  </div>
+
   <script>
-    const TOKEN_KEY = 'nexus_token';
-    const USER_KEY = 'nexus_user';
+    const STORAGE_KEY = 'nexus_dashboard_state_v1';
 
-    const CRYPTO_ASSETS = [
-      { id: 'bitcoin', symbol: 'BTC/USD', short: 'BTC', name: 'Bitcoin', tvSymbol: 'BINANCE:BTCUSDT', badge: '₿' },
-      { id: 'ethereum', symbol: 'ETH/USD', short: 'ETH', name: 'Ethereum', tvSymbol: 'BINANCE:ETHUSDT', badge: 'Ξ' },
-      { id: 'solana', symbol: 'SOL/USD', short: 'SOL', name: 'Solana', tvSymbol: 'BINANCE:SOLUSDT', badge: '◎' },
-      { id: 'binancecoin', symbol: 'BNB/USD', short: 'BNB', name: 'BNB', tvSymbol: 'BINANCE:BNBUSDT', badge: 'B' },
-      { id: 'ripple', symbol: 'XRP/USD', short: 'XRP', name: 'XRP', tvSymbol: 'BINANCE:XRPUSDT', badge: 'X' },
-      { id: 'cardano', symbol: 'ADA/USD', short: 'ADA', name: 'Cardano', tvSymbol: 'BINANCE:ADAUSDT', badge: 'A' }
+    const assets = [
+      { symbol: 'AAPL', name: 'Apple Inc.', category: 'stocks', price: 175.50, priceStr: '$175.50', change: '+1.21%', positive: true, badge: '', badgeBg: 'bg-slate-700 text-white' },
+      { symbol: 'MSFT', name: 'Microsoft Corp.', category: 'stocks', price: 420.17, priceStr: '$420.17', change: '+0.72%', positive: true, badge: 'M', badgeBg: 'bg-blue-600 text-white' },
+      { symbol: 'TSLA', name: 'Tesla Inc.', category: 'stocks', price: 248.30, priceStr: '$248.30', change: '-0.45%', positive: false, badge: 'T', badgeBg: 'bg-rose-600 text-white' },
+      { symbol: 'GOOGL', name: 'Alphabet Inc.', category: 'stocks', price: 162.48, priceStr: '$162.48', change: '+1.34%', positive: true, badge: 'G', badgeBg: 'bg-emerald-600 text-white' },
+      { symbol: 'AMZN', name: 'Amazon.com Inc.', category: 'stocks', price: 189.32, priceStr: '$189.32', change: '+0.96%', positive: true, badge: 'a', badgeBg: 'bg-amber-600 text-white' },
+      { symbol: 'NVDA', name: 'NVIDIA Corp.', category: 'stocks', price: 875.21, priceStr: '$875.21', change: '+2.68%', positive: true, badge: 'N', badgeBg: 'bg-lime-600 text-white' },
+      { symbol: 'NFLX', name: 'Netflix Inc.', category: 'stocks', price: 587.12, priceStr: '$587.12', change: '+1.11%', positive: true, badge: 'N', badgeBg: 'bg-red-600 text-white' },
+      { symbol: 'GOLD', name: 'Gold / US Dollar', category: 'commodities', price: 2955.10, priceStr: '$2,955.10', change: '-0.32%', positive: false, badge: 'Au', badgeBg: 'bg-amber-400 text-slate-950' },
+      { symbol: 'OIL', name: 'Crude Oil', category: 'commodities', price: 72.41, priceStr: '$72.41', change: '+0.68%', positive: true, badge: '💧', badgeBg: 'bg-sky-500 text-white' },
+      { symbol: 'BTC/USDT', name: 'Bitcoin', category: 'crypto', price: 68452.32, priceStr: '$68,452.32', change: '+2.54%', positive: true, badge: '₿', badgeBg: 'bg-amber-500 text-slate-950' },
+      { symbol: 'ETH/USDT', name: 'Ethereum', category: 'crypto', price: 3482.17, priceStr: '$3,482.17', change: '+1.82%', positive: true, badge: 'Ξ', badgeBg: 'bg-indigo-500 text-white' }
     ];
 
-    // Reference market entries for non-crypto tabs so switching charts works seamlessly
-    const STOCK_ASSETS = [
-      { id: 'aapl', symbol: 'AAPL', short: 'AAPL', name: 'Apple Inc.', tvSymbol: 'NASDAQ:AAPL', badge: 'A', fallbackPrice: 248.10, fallbackChange: 1.15 },
-      { id: 'msft', symbol: 'MSFT', short: 'MSFT', name: 'Microsoft Corp.', tvSymbol: 'NASDAQ:MSFT', badge: 'M', fallbackPrice: 448.50, fallbackChange: 0.64 },
-      { id: 'nvda', symbol: 'NVDA', short: 'NVDA', name: 'NVIDIA Corp.', tvSymbol: 'NASDAQ:NVDA', badge: 'N', fallbackPrice: 138.90, fallbackChange: 2.31 },
-      { id: 'tsla', symbol: 'TSLA', short: 'TSLA', name: 'Tesla Inc.', tvSymbol: 'NASDAQ:TSLA', badge: 'T', fallbackPrice: 412.25, fallbackChange: -0.82 }
-    ];
-
-    const COMMODITY_ASSETS = [
-      { id: 'usoil', symbol: 'USOIL', short: 'OIL', name: 'WTI Crude Oil', tvSymbol: 'TVC:USOIL', badge: 'O', fallbackPrice: 71.40, fallbackChange: 0.45 },
-      { id: 'gold', symbol: 'XAU/USD', short: 'GOLD', name: 'Spot Gold', tvSymbol: 'OANDA:XAUUSD', badge: 'G', fallbackPrice: 2685.00, fallbackChange: 0.38 }
-    ];
-
-    const state = {
-      livePrices: {},
-      activeTab: 'crypto',
-      searchQuery: '',
-      selectedAsset: CRYPTO_ASSETS[0]
+    const defaultState = {
+      usdt: 842.50,
+      btc: 0.0124,
+      eth: 0.2487,
+      masked: false,
+      positions: [],
+      orders: []
     };
 
-    function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function formatUsd(val) {
-      const num = Number(val);
-      if (!Number.isFinite(num)) return '$--.--';
-      const maxFrac = num > 0 && num < 1 ? 4 : 2;
-      return `$${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: maxFrac })}`;
-    }
-
-    function formatChange(chg) {
-      const num = Number(chg);
-      if (!Number.isFinite(num)) return '--%';
-      const sign = num >= 0 ? '+' : '';
-      return `${sign}${num.toFixed(2)}%`;
-    }
-
-    function showBanner(msg, type = 'info') {
-      const el = document.getElementById('dashboardBanner');
-      el.classList.remove(
-        'hidden',
-        'bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200',
-        'bg-rose-500/15', 'border-rose-500/40', 'text-rose-200',
-        'bg-slate-800/80', 'border-slate-700', 'text-slate-200'
-      );
-
-      if (type === 'error') {
-        el.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
-      } else if (type === 'success') {
-        el.classList.add('bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200');
-      } else {
-        el.classList.add('bg-slate-800/80', 'border-slate-700', 'text-slate-200');
-      }
-
-      el.textContent = msg;
-    }
-
-    function hideBanner() {
-      document.getElementById('dashboardBanner').classList.add('hidden');
-    }
-
-    function getToken() {
-      return localStorage.getItem(TOKEN_KEY) || '';
-    }
-
-    function logout() {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
-      window.location.href = '/auth.html';
-    }
-
-    async function fetchDashboardApi(payload = null, method = 'GET') {
-      const token = getToken();
-      if (!token) {
-        window.location.href = '/auth.html';
-        return null;
-      }
-
-      const opts = {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      };
-
-      if (payload && method !== 'GET') {
-        opts.body = JSON.stringify(payload);
-      }
-
-      const res = await fetch('/api/dashboard', opts);
-      const data = await res.json().catch(() => ({}));
-
-      if (res.status === 401) {
-        logout();
-        return null;
-      }
-
-      if (!res.ok) {
-        throw new Error(data.error || `Dashboard error (${res.status})`);
-      }
-
-      return data;
-    }
-
-    function renderActivity(activities = []) {
-      const tbody = document.getElementById('recentActivityBody');
-      if (!Array.isArray(activities) || !activities.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-slate-400">No recent transactions or requests yet.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = activities.slice(0, 8).map((item) => `
-        <tr>
-          <td class="py-2.5 pr-3 font-semibold text-white uppercase">${escapeHtml(item.type || item.action || 'Activity')}</td>
-          <td class="py-2.5 px-3 text-slate-400">${escapeHtml(item.plan_name || item.note || item.recipient || item.asset || '-')}</td>
-          <td class="py-2.5 px-3 text-right font-semibold text-emerald-300">${escapeHtml(formatUsd(item.amount ?? 0))}</td>
-          <td class="py-2.5 pl-3 text-right text-slate-300">${escapeHtml(item.status || 'completed')}</td>
-        </tr>
-      `).join('');
-    }
-
-    async function loadMemberAccount() {
+    function loadState() {
       try {
-        const data = await fetchDashboardApi(null, 'GET');
-        if (!data) return;
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return { ...defaultState, ...(saved || {}) };
+      } catch {
+        return { ...defaultState };
+      }
+    }
 
-        const user = data.user || {};
-        const storedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
-        const displayName = user.username || user.full_name || user.email || storedUser?.email || 'Member';
-        const balance = Number(user.balance ?? data.balance ?? 0);
-        const kycStatus = String(user.kyc_status || data.kycStatus || 'pending').toUpperCase();
+    let state = loadState();
+    let currentWatchlistCat = 'stocks';
+    let currentPopularCat = 'stocks';
+    let currentSymbol = 'BTC/USDT';
+    let currentTradeSide = 'Buy';
+    let currentFinanceMode = 'deposit';
+    let currentBottomTab = 'open';
 
-        document.getElementById('headerUsername').textContent = displayName;
-        document.getElementById('userAvatarInitial').textContent = displayName.charAt(0).toUpperCase() || 'M';
-        document.getElementById('totalBalance').textContent = Number.isFinite(balance)
-          ? balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-          : '0.00';
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
 
-        const kycBadge = document.getElementById('kycBadge');
-        kycBadge.textContent = `KYC: ${kycStatus}`;
-
-        document.getElementById('neonLiveBadge').textContent = 'Neon Live';
-        renderActivity(data.transactions || data.activities || []);
-      } catch (err) {
-        console.warn('Dashboard account sync:', err.message);
-        const storedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
-        if (storedUser?.email) {
-          document.getElementById('headerUsername').textContent = storedUser.email;
+    function hydrateUserProfile() {
+      try {
+        const session = JSON.parse(localStorage.getItem('nexus_auth_session') || 'null');
+        if (session?.user?.full_name) {
+          const name = session.user.full_name;
+          document.getElementById('headerUserName').textContent = name;
+          const initials = name.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'TI';
+          document.getElementById('userAvatar').textContent = initials;
         }
+      } catch {}
+    }
+
+    function renderBalances() {
+      const btcUsd = state.btc * 68452.32;
+      const ethUsd = state.eth * 3482.17;
+      const total = state.usdt + btcUsd + ethUsd;
+
+      if (state.masked) {
+        document.getElementById('totalBalanceDisplay').textContent = '••••••';
+        document.getElementById('usdtBalanceDisplay').textContent = '••••';
+        document.getElementById('btcQtyDisplay').textContent = '••••';
+        document.getElementById('btcUsdDisplay').textContent = '$••••';
+        document.getElementById('ethQtyDisplay').textContent = '••••';
+        document.getElementById('ethUsdDisplay').textContent = '$••••';
+      } else {
+        document.getElementById('totalBalanceDisplay').textContent = `$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('usdtBalanceDisplay').textContent = state.usdt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('btcQtyDisplay').textContent = state.btc.toFixed(4);
+        document.getElementById('btcUsdDisplay').textContent = `$${btcUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('ethQtyDisplay').textContent = state.eth.toFixed(4);
+        document.getElementById('ethUsdDisplay').textContent = `$${ethUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       }
+      document.getElementById('modalUsdtAvailable').textContent = `${state.usdt.toFixed(2)} USDT`;
+      document.getElementById('openPositionsCount').textContent = state.positions.length;
+      document.getElementById('pendingOrdersCount').textContent = state.orders.filter(o => o.status === 'Pending').length;
     }
 
-    function mountTradingView(tvSymbol) {
-      const container = document.getElementById('tvChartContainer');
-      if (!container || !window.TradingView) return;
-      container.innerHTML = '';
-
-      new TradingView.widget({
-        container_id: 'tvChartContainer',
-        autosize: true,
-        symbol: tvSymbol,
-        interval: '60',
-        timezone: 'Etc/UTC',
-        theme: 'dark',
-        style: '1',
-        locale: 'en',
-        toolbar_bg: '#070d1f',
-        enable_publishing: false,
-        hide_side_toolbar: false,
-        allow_symbol_change: true
-      });
-    }
-
-    function getAssetQuote(asset) {
-      if (asset.id && state.livePrices[asset.id]) {
-        return {
-          price: state.livePrices[asset.id].usd,
-          change24h: state.livePrices[asset.id].change24h
-        };
-      }
-      return {
-        price: asset.fallbackPrice ?? null,
-        change24h: asset.fallbackChange ?? null
-      };
-    }
-
-    function updateSelectedAssetHeader() {
-      const asset = state.selectedAsset;
-      const quote = getAssetQuote(asset);
-      const isPositive = Number(quote.change24h ?? 0) >= 0;
-
-      document.getElementById('activeAssetBadge').textContent = asset.badge || asset.short.charAt(0);
-      document.getElementById('activePairTitle').textContent = asset.symbol;
-      document.getElementById('activeAssetSubtitle').textContent = `${asset.name} • ${asset.tvSymbol}`;
-      document.getElementById('activeLivePrice').textContent = formatUsd(quote.price);
-
-      const pill = document.getElementById('activeChangePill');
-      pill.textContent = formatChange(quote.change24h);
-      pill.className = isPositive
-        ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300'
-        : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300';
-
-      if (asset.id === 'bitcoin') {
-        document.getElementById('heroBtcPrice').textContent = formatUsd(quote.price);
-        const heroChg = document.getElementById('heroBtcChange');
-        heroChg.textContent = formatChange(quote.change24h);
-        heroChg.className = isPositive
-          ? 'text-base font-extrabold text-emerald-400 mt-0.5'
-          : 'text-base font-extrabold text-rose-400 mt-0.5';
-      }
-    }
-
-    function selectAsset(asset, remountChart = true) {
-      state.selectedAsset = asset;
-      updateSelectedAssetHeader();
-      renderWatchlist();
-      if (remountChart) {
-        mountTradingView(asset.tvSymbol);
-      }
-    }
-
-    function getCurrentTabAssets() {
-      let list = CRYPTO_ASSETS;
-      if (state.activeTab === 'stocks') list = STOCK_ASSETS;
-      if (state.activeTab === 'commodities') list = COMMODITY_ASSETS;
-
-      const q = state.searchQuery.trim().toLowerCase();
-      if (!q) return list;
-
-      return list.filter(
-        (a) =>
-          a.symbol.toLowerCase().includes(q) ||
-          a.short.toLowerCase().includes(q) ||
-          a.name.toLowerCase().includes(q)
-      );
+    function toggleBalanceMask() {
+      state.masked = !state.masked;
+      saveState();
+      renderBalances();
     }
 
     function renderWatchlist() {
-      const tbody = document.getElementById('watchlistBody');
-      const items = getCurrentTabAssets();
+      const query = (document.getElementById('globalSearch')?.value || '').toLowerCase();
+      const list = assets.filter(a => {
+        const matchCat = a.category === currentWatchlistCat;
+        const matchQuery = !query || a.symbol.toLowerCase().includes(query) || a.name.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      }).slice(0, 6);
 
-      if (!items.length) {
-        tbody.innerHTML = '<tr><td colspan="3" class="py-6 text-center text-slate-400">No matching markets.</td></tr>';
+      document.getElementById('watchlistRows').innerHTML = list.map(item => `
+        <div onclick="selectSymbol('${item.symbol}')" class="grid grid-cols-12 items-center py-2 px-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer transition">
+          <div class="col-span-5 flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-full ${item.badgeBg} font-bold text-[10px] flex items-center justify-center shrink-0">${item.badge}</span>
+            <div class="truncate">
+              <div class="text-xs font-bold text-white truncate">${item.symbol}</div>
+              <div class="text-[10px] text-slate-400 truncate">${item.name}</div>
+            </div>
+          </div>
+          <div class="col-span-4 text-right text-xs font-semibold text-slate-200">${item.priceStr}</div>
+          <div class="col-span-3 text-right text-[11px] font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}">${item.change}</div>
+        </div>
+      `).join('');
+    }
+
+    function switchWatchlistTab(cat) {
+      currentWatchlistCat = cat;
+      document.querySelectorAll('.wl-tab').forEach(btn => {
+        btn.className = 'wl-tab py-1.5 rounded-lg font-medium bg-slate-900/80 text-slate-400 hover:text-white';
+      });
+      const activeBtn = document.getElementById(`tab-${cat}`);
+      if (activeBtn) activeBtn.className = 'wl-tab py-1.5 rounded-lg font-semibold bg-sky-500 text-white';
+      renderWatchlist();
+    }
+
+    function renderPopularMarkets() {
+      const popularSymbols = currentPopularCat === 'stocks'
+        ? ['AAPL', 'TSLA', 'GOLD', 'BTC/USDT', 'ETH/USDT', 'OIL']
+        : assets.filter(a => currentPopularCat === 'all' || a.category === currentPopularCat).slice(0, 6).map(a => a.symbol);
+
+      const items = popularSymbols.map(sym => assets.find(a => a.symbol === sym)).filter(Boolean);
+
+      document.getElementById('popularMarketsGrid').innerHTML = items.map(item => `
+        <div class="rounded-xl bg-[#070e21] border border-slate-800/90 hover:border-sky-500/40 p-3 flex flex-col justify-between space-y-3 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div onclick="selectSymbol('${item.symbol}')" class="flex items-center gap-2 cursor-pointer min-w-0">
+              <span class="w-7 h-7 rounded-full ${item.badgeBg} font-bold text-xs flex items-center justify-center shrink-0">${item.badge}</span>
+              <div class="truncate">
+                <div class="text-xs font-bold text-white truncate">${item.symbol}</div>
+                <div class="text-[10px] text-slate-400 truncate">${item.name}</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-sm font-extrabold text-white">${item.priceStr}</div>
+            <div class="text-[11px] font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}">${item.change}</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button onclick="openTradeModal('${item.symbol}', 'Buy')" class="py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">Buy</button>
+            <button onclick="openTradeModal('${item.symbol}', 'Sell')" class="py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs transition">Sell</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function filterPopular(cat, btn) {
+      currentPopularCat = cat;
+      document.querySelectorAll('.pop-tab').forEach(el => {
+        el.className = 'pop-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-white';
+      });
+      if (btn && btn.classList.contains('pop-tab')) {
+        btn.className = 'pop-tab px-2.5 py-1 rounded-md bg-slate-800 text-sky-400 font-semibold';
+      }
+      renderPopularMarkets();
+    }
+
+    function selectSymbol(symbol) {
+      const item = assets.find(a => a.symbol === symbol);
+      if (!item) return;
+      currentSymbol = item.symbol;
+      document.getElementById('chartSymbol').textContent = item.symbol;
+      document.getElementById('chartName').textContent = item.name;
+      document.getElementById('chartPrice').textContent = item.priceStr;
+      const chg = document.getElementById('chartChange');
+      chg.textContent = item.change;
+      chg.className = `text-xs font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}`;
+      const badge = document.getElementById('chartBadge');
+      badge.textContent = item.badge;
+      badge.className = `w-8 h-8 rounded-full ${item.badgeBg} font-extrabold text-sm flex items-center justify-center`;
+      renderVolumeBars(item.positive);
+    }
+
+    function setTimeframe(btn) {
+      document.querySelectorAll('.tf-chip').forEach(el => {
+        el.className = 'tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white';
+      });
+      btn.className = 'tf-chip px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 font-semibold';
+      renderVolumeBars(true);
+    }
+
+    function renderVolumeBars(biasUp = true) {
+      const container = document.getElementById('mainVolBars');
+      let bars = '';
+      for (let i = 0; i < 42; i++) {
+        const x = 6 + i * 8.6;
+        const h = Math.floor(Math.random() * 20) + 5;
+        const isGreen = Math.random() > (biasUp ? 0.35 : 0.65);
+        bars += `<rect x="${x}" y="${162 - h}" width="4.5" height="${h}" fill="${isGreen ? '#10b981' : '#ef4444'}" rx="1" />`;
+      }
+      container.innerHTML = bars;
+    }
+
+    function openTradeModal(symbol, side) {
+      currentSymbol = symbol;
+      setTradeSide(side);
+      const item = assets.find(a => a.symbol === symbol) || assets[0];
+      document.getElementById('tradeModalTitle').textContent = `${side} ${item.symbol}`;
+      document.getElementById('tradeModalSubtitle').textContent = `${item.name} • Market Price ${item.priceStr}`;
+      document.getElementById('tradeModal').classList.remove('hidden');
+    }
+
+    function closeTradeModal() {
+      document.getElementById('tradeModal').classList.add('hidden');
+    }
+
+    function setTradeSide(side) {
+      currentTradeSide = side;
+      document.getElementById('sideBuyBtn').className = side === 'Buy'
+        ? 'py-2 rounded-xl font-bold bg-emerald-500 text-slate-950'
+        : 'py-2 rounded-xl font-bold bg-slate-800 text-slate-300';
+      document.getElementById('sideSellBtn').className = side === 'Sell'
+        ? 'py-2 rounded-xl font-bold bg-rose-500 text-white'
+        : 'py-2 rounded-xl font-bold bg-slate-800 text-slate-300';
+    }
+
+    function executeTradeOrder(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('tradeAmountInput').value);
+      if (isNaN(amount) || amount <= 0) return;
+      if (currentTradeSide === 'Buy' && amount > state.usdt) {
+        openToast('Insufficient USDT balance for this order.');
         return;
       }
 
-      tbody.innerHTML = items.map((asset) => {
-        const quote = getAssetQuote(asset);
-        const isSelected = state.selectedAsset.symbol === asset.symbol;
-        const pos = Number(quote.change24h ?? 0) >= 0;
-        const changeClass = quote.change24h === null || quote.change24h === undefined
-          ? 'text-slate-400'
-          : pos
-          ? 'text-emerald-400'
-          : 'text-rose-400';
-
-        return `
-          <tr
-            data-asset-symbol="${escapeHtml(asset.symbol)}"
-            class="cursor-pointer transition ${isSelected ? 'bg-emerald-500/10' : 'hover:bg-slate-800/40'}"
-          >
-            <td class="py-2.5 pr-2">
-              <div class="font-bold text-white">${escapeHtml(asset.short)}</div>
-              <div class="text-[11px] text-slate-400">${escapeHtml(asset.name)}</div>
-            </td>
-            <td class="py-2.5 px-2 text-right font-bold text-white">${escapeHtml(formatUsd(quote.price))}</td>
-            <td class="py-2.5 pl-2 text-right font-semibold ${changeClass}">${escapeHtml(formatChange(quote.change24h))}</td>
-          </tr>
-        `;
-      }).join('');
-
-      tbody.querySelectorAll('tr[data-asset-symbol]').forEach((row) => {
-        row.addEventListener('click', () => {
-          const sym = row.getAttribute('data-asset-symbol');
-          const found = [...CRYPTO_ASSETS, ...STOCK_ASSETS, ...COMMODITY_ASSETS].find((a) => a.symbol === sym);
-          if (found) selectAsset(found, true);
-        });
-      });
-    }
-
-    function setWatchlistTab(tab) {
-      state.activeTab = tab;
-
-      const activeClasses = 'px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300';
-      const inactiveClasses = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white';
-
-      document.getElementById('tabCrypto').className = tab === 'crypto' ? activeClasses : inactiveClasses;
-      document.getElementById('tabStocks').className = tab === 'stocks' ? activeClasses : inactiveClasses;
-      document.getElementById('tabCommodities').className = tab === 'commodities' ? activeClasses : inactiveClasses;
-
-      renderWatchlist();
-    }
-
-    function selectMarketCategory(tab) {
-      setWatchlistTab(tab);
-      const list = getCurrentTabAssets();
-      if (list.length) {
-        selectAsset(list[0], true);
-      }
-    }
-
-    function focusWatchlist() {
-      setWatchlistTab('crypto');
-      document.getElementById('watchlistBody')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    async function refreshLivePrices() {
-      const badge = document.getElementById('priceFeedStatus');
-      const updatedEl = document.getElementById('priceUpdatedAt');
-
-      try {
-        const ids = CRYPTO_ASSETS.map((c) => c.id).join(',');
-        const res = await fetch(`/api/prices?ids=${encodeURIComponent(ids)}`, { cache: 'no-store' });
-        const data = await res.json().catch(() => ({}));
-
-        if (!res.ok || !data.prices) {
-          throw new Error(data.error || `HTTP ${res.status}`);
-        }
-
-        state.livePrices = data.prices;
-
-        const btcQuote = state.livePrices.bitcoin;
-        if (btcQuote && typeof btcQuote.usd === 'number') {
-          document.getElementById('heroBtcPrice').textContent = formatUsd(btcQuote.usd);
-          const heroChg = document.getElementById('heroBtcChange');
-          heroChg.textContent = formatChange(btcQuote.change24h);
-          heroChg.className = Number(btcQuote.change24h ?? 0) >= 0
-            ? 'text-base font-extrabold text-emerald-400 mt-0.5'
-            : 'text-base font-extrabold text-rose-400 mt-0.5';
-        }
-
-        badge.textContent = data.stale ? 'CACHED' : 'LIVE';
-        badge.className = data.stale
-          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300'
-          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300';
-
-        const ts = data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString() : new Date().toLocaleTimeString();
-        updatedEl.textContent = `CoinGecko • Updated ${ts}`;
-
-        updateSelectedAssetHeader();
-        renderWatchlist();
-      } catch (err) {
-        console.warn('Live price poll failed:', err.message);
-        badge.textContent = 'OFFLINE';
-        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300';
-        updatedEl.textContent = 'Price feed temporarily unavailable';
-        renderWatchlist();
-      }
-    }
-
-    function openActionModal(actionType) {
-      const modal = document.getElementById('actionModal');
-      const titleEl = document.getElementById('actionModalTitle');
-      const actionInput = document.getElementById('actionTypeInput');
-      const planWrap = document.getElementById('planSelectWrapper');
-      const recWrap = document.getElementById('recipientWrapper');
-
-      actionInput.value = actionType;
-      planWrap.classList.add('hidden');
-      recWrap.classList.add('hidden');
-
-      if (actionType === 'deposit') {
-        titleEl.textContent = 'Deposit Funds';
-      } else if (actionType === 'withdraw') {
-        titleEl.textContent = 'Withdraw Funds';
-      } else if (actionType === 'transfer') {
-        titleEl.textContent = 'Transfer Funds';
-        recWrap.classList.remove('hidden');
-      } else if (actionType === 'request_plan') {
-        titleEl.textContent = 'Request Investment Plan';
-        planWrap.classList.remove('hidden');
+      const item = assets.find(a => a.symbol === currentSymbol) || assets[0];
+      if (currentTradeSide === 'Buy') {
+        state.usdt = Number((state.usdt - amount).toFixed(2));
+      } else {
+        state.usdt = Number((state.usdt + amount).toFixed(2));
       }
 
-      document.getElementById('amountInput').value = '';
-      document.getElementById('noteInput').value = '';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      const record = {
+        id: 'ORD-' + Math.floor(100000 + Math.random() * 900000),
+        symbol: item.symbol,
+        side: currentTradeSide,
+        amountUsd: amount,
+        price: item.priceStr,
+        status: 'Filled',
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.positions.unshift(record);
+      state.orders.unshift(record);
+      saveState();
+      renderBalances();
+      renderPositionsTable();
+      closeTradeModal();
+      openToast(`${currentTradeSide} order filled for ${item.symbol} ($${amount.toFixed(2)}).`);
     }
 
-    function closeActionModal() {
-      const modal = document.getElementById('actionModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+    function openFinanceModal(mode) {
+      currentFinanceMode = mode;
+      const titles = { deposit: 'Deposit Funds', withdraw: 'Withdraw Funds', transfer: 'Internal Transfer / Convert' };
+      document.getElementById('financeModalTitle').textContent = titles[mode] || 'Wallet Action';
+      document.getElementById('financeModal').classList.remove('hidden');
     }
 
-    document.getElementById('actionModalForm').addEventListener('submit', async (e) => {
+    function closeFinanceModal() {
+      document.getElementById('financeModal').classList.add('hidden');
+    }
+
+    function submitFinanceAction(e) {
       e.preventDefault();
-      const action = document.getElementById('actionTypeInput').value;
-      const amount = Number(document.getElementById('amountInput').value);
-      const note = document.getElementById('noteInput').value.trim();
-      const planName = document.getElementById('planNameInput').value;
-      const recipient = document.getElementById('recipientInput').value.trim();
+      const asset = document.getElementById('financeAssetSelect').value;
+      const amount = parseFloat(document.getElementById('financeAmountInput').value);
+      if (isNaN(amount) || amount <= 0) return;
 
-      const submitBtn = document.getElementById('actionModalSubmitBtn');
-      submitBtn.disabled = true;
-
-      try {
-        await fetchDashboardApi(
-          {
-            action,
-            amount,
-            note,
-            plan_name: action === 'request_plan' ? planName : undefined,
-            recipient: action === 'transfer' ? recipient : undefined
-          },
-          'POST'
-        );
-        closeActionModal();
-        await loadMemberAccount();
-        showBanner(`Submitted ${action.replace('_', ' ')} request for ${formatUsd(amount)}.`, 'success');
-      } catch (err) {
-        showBanner(err.message || 'Action failed.', 'error');
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
-
-    document.getElementById('marketSearchInput').addEventListener('input', (e) => {
-      state.searchQuery = e.target.value || '';
-      renderWatchlist();
-    });
-
-    document.getElementById('refreshAllBtn').addEventListener('click', async () => {
-      hideBanner();
-      await Promise.all([loadMemberAccount(), refreshLivePrices()]);
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', logout);
-
-    document.addEventListener('DOMContentLoaded', () => {
-      mountTradingView(state.selectedAsset.tvSymbol);
-      renderWatchlist();
-      updateSelectedAssetHeader();
-      loadMemberAccount();
-      refreshLivePrices();
-
-      setInterval(() => {
-        if (!document.hidden) {
-          refreshLivePrices();
+      if (currentFinanceMode === 'deposit') {
+        if (asset === 'USDT') state.usdt += amount;
+        if (asset === 'BTC') state.btc += amount;
+        if (asset === 'ETH') state.eth += amount;
+        openToast(`Deposited ${amount} ${asset} to your account.`);
+      } else if (currentFinanceMode === 'withdraw') {
+        if (asset === 'USDT' && state.usdt >= amount) state.usdt -= amount;
+        else if (asset === 'BTC' && state.btc >= amount) state.btc -= amount;
+        else if (asset === 'ETH' && state.eth >= amount) state.eth -= amount;
+        else {
+          openToast(`Insufficient ${asset} balance.`);
+          return;
         }
-      }, 30_000);
-    });
+        openToast(`Withdrawal request submitted for ${amount} ${asset}.`);
+      } else {
+        openToast(`Converted/transferred ${amount} ${asset}.`);
+      }
+
+      saveState();
+      renderBalances();
+      closeFinanceModal();
+    }
+
+    function switchBottomTab(tab) {
+      currentBottomTab = tab;
+      ['open', 'pending', 'history'].forEach(key => {
+        const el = document.getElementById(`botTab${key.charAt(0).toUpperCase() + key.slice(1)}`);
+        if (!el) return;
+        el.className = key === tab
+          ? 'font-semibold text-sky-400 border-b-2 border-sky-400 pb-1'
+          : 'font-medium text-slate-400 hover:text-white pb-1';
+      });
+      renderPositionsTable();
+    }
+
+    function renderPositionsTable() {
+      const wrap = document.getElementById('positionsContent');
+      const rows = currentBottomTab === 'open' ? state.positions : state.orders;
+      if (!rows.length) {
+        wrap.innerHTML = 'No open positions yet. Click <strong class="text-emerald-400">Buy</strong> or <strong class="text-rose-400">Sell</strong> on any asset in Popular Markets to place a trade.';
+        return;
+      }
+      wrap.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 pr-3">Order ID</th>
+              <th class="py-2 pr-3">Asset</th>
+              <th class="py-2 pr-3">Side</th>
+              <th class="py-2 pr-3">Amount (USD)</th>
+              <th class="py-2 pr-3">Price</th>
+              <th class="py-2 pr-3">Status</th>
+              <th class="py-2">Time</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            ${rows.map(r => `
+              <tr>
+                <td class="py-2 pr-3 font-mono text-slate-300">${r.id}</td>
+                <td class="py-2 pr-3 font-bold text-white">${r.symbol}</td>
+                <td class="py-2 pr-3 font-semibold ${r.side === 'Buy' ? 'text-emerald-400' : 'text-rose-400'}">${r.side}</td>
+                <td class="py-2 pr-3 text-slate-200">$${r.amountUsd.toFixed(2)}</td>
+                <td class="py-2 pr-3 text-slate-300">${r.price}</td>
+                <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-semibold">${r.status}</span></td>
+                <td class="py-2 text-slate-400">${r.time}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function toggleSidebar() {
+      document.getElementById('leftSidebar').classList.toggle('-translate-x-full');
+    }
+
+    function openToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    document.getElementById('globalSearch').addEventListener('input', renderWatchlist);
+
+    hydrateUserProfile();
+    renderBalances();
+    renderWatchlist();
+    renderPopularMarkets();
+    renderVolumeBars(true);
+    renderPositionsTable();
+    lucide.createIcons();
   </script>
 </body>
 </html>
