@@ -1,32 +1,89 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import authHandler from './api/auth.js';
 import dashboardHandler from './api/dashboard.js';
 import adminHandler from './api/admin.js';
 
-const PORT = process.env.PORT || 3000;
-const ROOT_DIR = process.cwd();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = __dirname;
+const PORT = Number(process.env.PORT) || 3000;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
-  '.svg': 'image/svg+xml',
+  '.gif': 'image/gif',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8'
 };
 
-async function forwardToHandler(req, res, url, handler) {
+const API_ROUTES = {
+  '/api/auth': authHandler,
+  '/api/dashboard': dashboardHandler,
+  '/api/admin': adminHandler
+};
+
+async function readBodyBuffer(req) {
+  if (typeof req.arrayBuffer === 'function' && !req.readable) {
+    const ab = await req.arrayBuffer();
+    return Buffer.from(ab);
+  }
+
   const chunks = [];
   for await (const chunk of req) {
-    chunks.push(chunk);
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
-  const rawBody = Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
+}
+
+function attachBody(req, parsedBody) {
+  try {
+    req.body = parsedBody;
+  } catch {
+    Object.defineProperty(req, 'body', {
+      value: parsedBody,
+      writable: true,
+      configurable: true,
+      enumerable: true
+    });
+  }
+}
+
+function enhanceResponse(res) {
+  if (typeof res.status !== 'function') {
+    res.status = (code) => {
+      res.statusCode = code;
+      return res;
+    };
+  }
+
+  if (typeof res.json !== 'function') {
+    res.json = (data) => {
+      if (!res.headersSent) {
+        res.statusCode = res.statusCode || 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify(data));
+    };
+  }
+
+  return res;
+}
+
+async function forwardToHandler(req, res, url, handler) {
+  const rawBuffer = await readBodyBuffer(req);
+  const rawBody = rawBuffer.toString('utf8');
 
   let parsedBody = {};
   if (rawBody) {
@@ -37,68 +94,116 @@ async function forwardToHandler(req, res, url, handler) {
     }
   }
 
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(req.headers)) {
-    if (value !== undefined) {
-      headers.set(key, Array.isArray(value) ? value.join(', ') : String(value));
+  attachBody(req, parsedBody);
+  enhanceResponse(res);
+
+  try {
+    const result = await handler(req, res, url);
+
+    // Support handlers that return a Web Response object
+    if (result && typeof result.arrayBuffer === 'function') {
+      res.statusCode = result.status || 200;
+      result.headers.forEach((value, key) => {
+        res.setHeader(key, value);
+      });
+      const buf = Buffer.from(await result.arrayBuffer());
+      if (!res.writableEnded) res.end(buf);
+      return;
+    }
+
+    if (!res.writableEnded) {
+      res.end();
+    }
+  } catch (err) {
+    console.error('API handler error:', err);
+    if (!res.headersSent) {
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    }
+    if (!res.writableEnded) {
+      res.end(JSON.stringify({ error: err?.message || 'Internal server error' }));
     }
   }
-
-  const webReq = new Request(url.toString(), {
-    method: req.method,
-    headers,
-    body: ['GET', 'HEAD'].includes(req.method) ? undefined : rawBody,
-  });
-  webReq.body = parsedBody;
-
-  const webRes = await handler(webReq);
-  const resHeaders = {};
-  webRes.headers.forEach((value, key) => {
-    resHeaders[key] = value;
-  });
-
-  res.writeHead(webRes.status, resHeaders);
-  res.end(await webRes.text());
 }
 
-const API_ROUTES = {
-  '/api/auth': authHandler,
-  '/api/dashboard': dashboardHandler,
-  '/api/admin': adminHandler,
-};
+async function serveStaticFile(req, res, pathname) {
+  let targetPath = pathname === '/' ? '/index.html' : pathname;
+  targetPath = decodeURIComponent(targetPath);
 
-const server = http.createServer(async (req, res) => {
-  const host = req.headers.host || `localhost:${PORT}`;
-  const url = new URL(req.url || '/', `http://${host}`);
-
-  const routeHandler = API_ROUTES[url.pathname];
-  if (routeHandler) {
-    try {
-      await forwardToHandler(req, res, url, routeHandler);
-    } catch (err) {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: err.message || 'Internal server error' }));
-    }
+  // Prevent directory traversal outside ROOT_DIR
+  const resolved = path.resolve(ROOT_DIR, '.' + targetPath);
+  if (!resolved.startsWith(ROOT_DIR + path.sep) && resolved !== ROOT_DIR) {
+    res.statusCode = 403;
+    res.end('Forbidden');
     return;
   }
 
-  const requestedPath = url.pathname === '/' ? '/index.html' : url.pathname;
-  const safePath = path.normalize(requestedPath).replace(/^(\.\.[/\\])+/, '');
-  const filePath = path.join(ROOT_DIR, safePath);
-
   try {
-    const data = await fs.readFile(filePath);
+    let filePath = resolved;
+    let stat = await fs.stat(filePath).catch(() => null);
+
+    if (!stat && !path.extname(filePath)) {
+      const htmlCandidate = filePath + '.html';
+      const htmlStat = await fs.stat(htmlCandidate).catch(() => null);
+      if (htmlStat?.isFile()) {
+        filePath = htmlCandidate;
+        stat = htmlStat;
+      }
+    }
+
+    if (!stat || !stat.isFile()) {
+      res.statusCode = 404;
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.end('Not found');
+      return;
+    }
+
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, {
-      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    });
+    res.statusCode = 200;
+    res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+
+    const data = await fs.readFile(filePath);
     res.end(data);
-  } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Not Found');
+  } catch (err) {
+    console.error('Static file error:', err);
+    res.statusCode = 500;
+    res.end('Internal server error');
   }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+
+  // CORS support in case frontend is ever served from another origin
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  const apiHandler = API_ROUTES[pathname];
+  if (apiHandler) {
+    await forwardToHandler(req, res, url, apiHandler);
+    return;
+  }
+
+  await serveStaticFile(req, res, pathname);
 });
 
 server.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+  console.log(`Nexus server listening on port ${PORT}`);
 });
