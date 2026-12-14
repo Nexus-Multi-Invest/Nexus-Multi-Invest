@@ -82,14 +82,14 @@
 
         <!-- Top Ticker Strip -->
         <div class="hidden xl:flex items-center gap-4 pl-3 border-l border-slate-800/80 text-xs">
-          <button onclick="selectSymbol('BTC/USDT')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
+          <button onclick="selectSymbol('BTC')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
             <span class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[10px] flex items-center justify-center">₿</span>
             <span class="font-semibold text-white">BTC/USDT</span>
             <span id="tickerBTCPrice" class="text-slate-400 font-medium">Quote unavailable</span>
             <span id="tickerBTCChange" class="text-slate-500 font-semibold">—</span>
           </button>
 
-          <button onclick="selectSymbol('ETH/USDT')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
+          <button onclick="selectSymbol('ETH')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
             <span class="w-5 h-5 rounded-full bg-indigo-500 text-white font-bold text-[10px] flex items-center justify-center">Ξ</span>
             <span class="font-semibold text-white">ETH/USDT</span>
             <span id="tickerETHPrice" class="text-slate-400 font-medium">Quote unavailable</span>
@@ -112,7 +112,7 @@
         </div>
       </div>
 
-      <!-- Right: Search, Bell, Avatar, Member Name -->
+      <!-- Right: Search, Bell, Member Profile -->
       <div class="flex items-center gap-2.5 sm:gap-3">
         <div class="relative hidden sm:block w-48 md:w-64">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -124,13 +124,44 @@
           <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-1.5"></span>
         </button>
 
-        <div class="flex items-center gap-2.5 pl-1">
-          <div id="userAvatar" class="w-8 h-8 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold text-xs flex items-center justify-center">
-            TI
-          </div>
-          <div class="hidden md:flex items-center gap-1 text-xs font-semibold text-white">
-            <span id="headerUserName">Toufik Islam</span>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+        <div id="profileDropdownContainer" class="relative">
+          <button id="profileDropdownToggle" type="button" aria-label="Open profile menu" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdownMenu" onclick="toggleProfileDropdown()" class="flex max-w-[min(18rem,calc(100vw-1.5rem))] items-center gap-2 rounded-xl border border-transparent py-1 pl-1 pr-2 transition hover:border-slate-800 hover:bg-[#0b1326] focus:outline-none focus:ring-2 focus:ring-sky-500/60">
+            <span id="userAvatar" class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-sky-400/40 bg-sky-500/20 text-xs font-bold text-sky-300">
+              <img id="userAvatarImage" alt="" class="hidden h-full w-full object-cover">
+              <span id="userAvatarInitials">M</span>
+            </span>
+            <span id="headerUserName" class="hidden max-w-32 truncate text-xs font-semibold text-white sm:inline">Member</span>
+            <i data-lucide="chevron-down" class="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform" aria-hidden="true"></i>
+          </button>
+          <div id="profileDropdownMenu" role="menu" class="absolute right-0 top-full z-[70] mt-2 hidden w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-slate-700/80 bg-[#0b1326] shadow-2xl shadow-black/50" aria-label="Profile menu">
+            <div class="border-b border-slate-800 px-4 py-3">
+              <div id="profileMenuName" class="truncate text-sm font-semibold text-white">Member</div>
+              <div id="profileMenuEmail" class="mt-0.5 truncate text-xs text-slate-400">Member account</div>
+            </div>
+            <div class="space-y-0.5 p-2">
+              <button type="button" role="menuitem" onclick="openAccountNavigator('profile', document.getElementById('profileDropdownToggle'))" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-slate-200 transition hover:bg-slate-800/80 hover:text-white focus:bg-slate-800/80 focus:outline-none">
+                <i data-lucide="user-round" class="h-4 w-4 text-sky-400" aria-hidden="true"></i>
+                <span><span class="block font-semibold">My Profile</span><span class="mt-0.5 block text-[11px] text-slate-500">Personal information and profile picture</span></span>
+              </button>
+              <button type="button" role="menuitem" onclick="openAccountNavigator('information', document.getElementById('profileDropdownToggle'))" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-slate-200 transition hover:bg-slate-800/80 hover:text-white focus:bg-slate-800/80 focus:outline-none">
+                <i data-lucide="badge-info" class="h-4 w-4 text-sky-400" aria-hidden="true"></i>
+                <span><span class="block font-semibold">Account Information</span><span class="mt-0.5 block text-[11px] text-slate-500">Account ID, username, and membership</span></span>
+              </button>
+              <button type="button" role="menuitem" onclick="openPersonalSettings(document.getElementById('profileDropdownToggle'))" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-slate-200 transition hover:bg-slate-800/80 hover:text-white focus:bg-slate-800/80 focus:outline-none">
+                <i data-lucide="settings-2" class="h-4 w-4 text-sky-400" aria-hidden="true"></i>
+                <span><span class="block font-semibold">Personal Settings</span><span class="mt-0.5 block text-[11px] text-slate-500">Language, time zone, and notifications</span></span>
+              </button>
+              <button type="button" role="menuitem" onclick="openSecurityOptions(document.getElementById('profileDropdownToggle'))" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-slate-200 transition hover:bg-slate-800/80 hover:text-white focus:bg-slate-800/80 focus:outline-none">
+                <i data-lucide="shield-check" class="h-4 w-4 text-sky-400" aria-hidden="true"></i>
+                <span><span class="block font-semibold">Security</span><span class="mt-0.5 block text-[11px] text-slate-500">Password and account security options</span></span>
+              </button>
+            </div>
+            <div class="border-t border-slate-800 p-2">
+              <button type="button" role="menuitem" onclick="signOutMember()" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-rose-300 transition hover:bg-rose-500/10 hover:text-rose-200 focus:bg-rose-500/10 focus:outline-none">
+                <i data-lucide="log-out" class="h-4 w-4" aria-hidden="true"></i>
+                Sign Out
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -186,7 +217,7 @@
             <button type="button" onclick="openTradeModal('AAPL', 'Buy')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
               <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-emerald-400"></i> Day Trading
             </button>
-            <button type="button" onclick="openTradeModal('BTC/USDT', 'Buy')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+            <button type="button" onclick="openTradeModal('BTC', 'Buy')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
               <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i> Spot Trading
             </button>
             <button type="button" onclick="openTradeModal('MSFT', 'Buy')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
@@ -219,7 +250,7 @@
           <a href="auth.html" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
             <i data-lucide="user" class="w-4 h-4 text-slate-400"></i> Account
           </a>
-          <button onclick="openToast('Account preferences saved locally.')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
+          <button onclick="openPersonalSettings()" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white transition">
             <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i> Settings
           </button>
         </div>
@@ -310,7 +341,7 @@
                 </div>
 
                 <!-- Rows -->
-                <div id="watchlistRows" class="divide-y divide-slate-800/60 mt-1"></div>
+                <div id="watchlistRows" class="max-h-72 divide-y divide-slate-800/60 mt-1 overflow-y-auto"></div>
               </div>
 
               <div class="pt-3 mt-2 border-t border-slate-800/80">
@@ -329,7 +360,7 @@
                     <div id="chartBadge" class="w-8 h-8 rounded-full bg-amber-500 text-slate-950 font-extrabold text-sm flex items-center justify-center">₿</div>
                     <div>
                       <div class="flex items-center gap-2">
-                        <span id="chartSymbol" class="text-sm font-bold text-white">BTC/USDT</span>
+                        <span id="chartSymbol" class="text-sm font-bold text-white">BTC</span>
                         <span id="chartChange" class="text-xs font-semibold text-slate-500">—</span>
                       </div>
                       <div id="chartName" class="text-[11px] text-slate-400">Bitcoin</div>
@@ -652,6 +683,220 @@
     </div>
   </div>
 
+  <!-- ACCOUNT NAVIGATOR -->
+  <div id="accountNavigator" class="fixed inset-0 z-[60] hidden overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="accountNavigatorTitle">
+    <section class="panel mx-auto my-2 max-h-[95vh] w-full max-w-5xl overflow-y-auto rounded-2xl p-4 sm:my-6 sm:p-6">
+      <header class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-[.18em] text-sky-400">Account Navigator</div>
+          <h2 id="accountNavigatorTitle" class="mt-1 text-xl font-bold text-white sm:text-2xl">Profile &amp; personal information</h2>
+          <p class="mt-1 text-xs text-slate-400">Manage the personal details associated with your membership.</p>
+        </div>
+        <button type="button" onclick="closeAccountNavigator()" aria-label="Close Account Navigator" class="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </header>
+
+      <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
+        <div class="space-y-4">
+          <section class="rounded-xl border border-slate-800 bg-[#070e21]/80 p-4 sm:p-5">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div class="flex items-center gap-4">
+                <div class="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-sky-400/40 bg-slate-900">
+                  <img id="accountProfileImage" alt="Profile picture preview" class="hidden h-full w-full object-cover">
+                  <div id="accountProfileImageFallback" class="flex h-full w-full items-center justify-center text-slate-500">
+                    <i data-lucide="user-round" class="h-9 w-9"></i>
+                  </div>
+                </div>
+                <div>
+                  <div id="accountProfileName" class="text-lg font-bold text-white">Your profile</div>
+                  <div class="mt-1 text-xs text-slate-400">Profile picture and contact details are stored in this browser.</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 sm:ml-auto">
+                <label id="uploadAccountPhotoLabel" for="accountPhotoInput" class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20">
+                  <i data-lucide="upload" class="h-3.5 w-3.5"></i> Upload picture
+                </label>
+                <input id="accountPhotoInput" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" disabled>
+                <button id="removeAccountPhotoButton" type="button" onclick="removeAccountPhoto()" disabled class="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Remove
+                </button>
+              </div>
+            </div>
+            <p class="mt-3 text-[11px] text-slate-500">PNG, JPEG, or WebP · maximum 1 MB · saved locally on this device.</p>
+          </section>
+
+          <form id="accountProfileForm" onsubmit="saveAccountProfile(event)" class="space-y-4">
+            <fieldset id="accountProfileFields" disabled class="space-y-4">
+              <section class="rounded-xl border border-slate-800 bg-[#070e21]/80 p-4 sm:p-5">
+                <div class="mb-4 flex items-center gap-2">
+                  <i data-lucide="contact-round" class="h-4 w-4 text-sky-400"></i>
+                  <h3 class="text-sm font-bold text-white">Personal information</h3>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <label class="space-y-1.5">
+                    <span class="text-xs font-medium text-slate-300">Full legal name</span>
+                    <input id="profileFullName" name="fullName" autocomplete="name" type="text" maxlength="120" placeholder="Enter your full legal name" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-sky-500 disabled:opacity-70">
+                  </label>
+                  <label class="space-y-1.5">
+                    <span class="text-xs font-medium text-slate-300">Date of birth</span>
+                    <input id="profileDateOfBirth" name="dateOfBirth" autocomplete="bday" type="date" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500 disabled:opacity-70">
+                  </label>
+                  <label class="space-y-1.5">
+                    <span class="text-xs font-medium text-slate-300">Gender</span>
+                    <select id="profileGender" name="gender" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500 disabled:opacity-70">
+                      <option value="">Select an option</option>
+                      <option value="female">Female</option>
+                      <option value="male">Male</option>
+                      <option value="non-binary">Non-binary</option>
+                      <option value="self-described">Prefer to self-describe</option>
+                      <option value="prefer-not-to-say">Prefer not to say</option>
+                    </select>
+                  </label>
+                  <label class="space-y-1.5">
+                    <span class="text-xs font-medium text-slate-300">Nationality</span>
+                    <input id="profileNationality" name="nationality" autocomplete="country-name" type="text" maxlength="80" placeholder="Enter your nationality" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-sky-500 disabled:opacity-70">
+                  </label>
+                  <label class="space-y-1.5 sm:col-span-2">
+                    <span class="text-xs font-medium text-slate-300">Address</span>
+                    <textarea id="profileAddress" name="address" autocomplete="street-address" rows="2" maxlength="300" placeholder="Enter your mailing address" class="w-full resize-y rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-sky-500 disabled:opacity-70"></textarea>
+                  </label>
+                  <label class="space-y-1.5">
+                    <span class="text-xs font-medium text-slate-300">Account email</span>
+                    <input id="profileEmail" name="email" autocomplete="email" type="email" maxlength="254" placeholder="Email used to create your account" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-sky-500 disabled:opacity-70">
+                  </label>
+                  <label class="space-y-1.5">
+                    <span class="text-xs font-medium text-slate-300">Phone number</span>
+                    <input id="profilePhone" name="phone" autocomplete="tel" type="tel" maxlength="32" placeholder="Enter your phone number" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-sky-500 disabled:opacity-70">
+                  </label>
+                  <label class="space-y-1.5 sm:col-span-2">
+                    <span class="text-xs font-medium text-slate-300">Time zone</span>
+                    <input id="profileTimezone" name="timezone" type="text" maxlength="80" placeholder="Enter your time zone (for example, Europe/London)" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-sky-500 disabled:opacity-70">
+                  </label>
+                </div>
+              </section>
+            </fieldset>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button id="cancelAccountEditButton" type="button" onclick="cancelAccountProfile()" class="hidden rounded-lg border border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:bg-slate-800">Cancel</button>
+                <button id="saveAccountProfileButton" type="submit" class="hidden rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-sky-500/15 transition hover:brightness-110">Save changes</button>
+                <button id="editAccountProfileButton" type="button" onclick="editAccountProfile()" class="rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-sky-500/15 transition hover:brightness-110">
+                  <span class="inline-flex items-center gap-2"><i data-lucide="pencil" class="h-3.5 w-3.5"></i> Edit Profile</span>
+                </button>
+            </div>
+          </form>
+          <div id="accountProfileMessage" role="status" aria-live="polite" class="hidden rounded-lg border px-3 py-2.5 text-xs"></div>
+        </div>
+
+        <aside class="space-y-4">
+          <section class="rounded-xl border border-slate-800 bg-[#070e21]/80 p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="chart-no-axes-column-increasing" class="h-4 w-4 text-sky-400"></i>
+                <h3 class="text-sm font-bold text-white">Profile completion</h3>
+              </div>
+              <span id="profileCompletionValue" class="text-sm font-extrabold text-sky-300">0%</span>
+            </div>
+            <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-label="Profile completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="profileCompletionBar" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-400 to-blue-500 transition-all"></div>
+            </div>
+            <p id="profileCompletionSummary" class="mt-2 text-xs text-slate-400">Complete your details to build your member profile.</p>
+            <div class="mt-4 border-t border-slate-800 pt-3">
+              <h4 class="text-xs font-semibold text-slate-200">Still needed</h4>
+              <ul id="profileMissingList" class="mt-2 space-y-1 text-xs text-slate-400"></ul>
+            </div>
+          </section>
+
+          <section class="rounded-xl border border-slate-800 bg-[#070e21]/80 p-4 sm:p-5">
+            <div class="mb-3 flex items-center gap-2">
+              <i data-lucide="badge-check" class="h-4 w-4 text-sky-400"></i>
+              <h3 class="text-sm font-bold text-white">Account information</h3>
+            </div>
+            <dl id="accountInformationCard" tabindex="-1" class="scroll-mt-4 divide-y divide-slate-800/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/50">
+              <div class="flex justify-between gap-3 py-2"><dt class="text-xs text-slate-400">Account ID</dt><dd id="accountInfoId" class="text-right text-xs text-slate-500">Not provided</dd></div>
+              <div class="flex justify-between gap-3 py-2"><dt class="text-xs text-slate-400">Username</dt><dd id="accountInfoUsername" class="text-right text-xs text-slate-500">Not provided</dd></div>
+              <div class="flex justify-between gap-3 py-2"><dt class="text-xs text-slate-400">Account type</dt><dd id="accountInfoType" class="text-right text-xs text-slate-500">Not provided</dd></div>
+              <div class="flex justify-between gap-3 py-2"><dt class="text-xs text-slate-400">Account created</dt><dd id="accountInfoCreated" class="text-right text-xs text-slate-500">Not provided</dd></div>
+              <div class="flex justify-between gap-3 py-2"><dt class="text-xs text-slate-400">Membership level</dt><dd id="accountInfoMembership" class="text-right text-xs text-slate-500">Not provided</dd></div>
+              <div class="flex justify-between gap-3 py-2"><dt class="text-xs text-slate-400">Account status</dt><dd id="accountInfoStatus" class="text-right text-xs text-slate-500">Not provided</dd></div>
+            </dl>
+            <p class="mt-3 text-[11px] leading-4 text-slate-500">Account details will appear here when available from your account service.</p>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <div id="personalSettingsModal" class="fixed inset-0 z-[65] hidden overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="personalSettingsTitle">
+    <section class="panel mx-auto my-6 w-full max-w-lg rounded-2xl p-4 sm:p-6">
+      <header class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-[.18em] text-sky-400">Preferences</div>
+          <h2 id="personalSettingsTitle" class="mt-1 text-xl font-bold text-white">Personal settings</h2>
+        </div>
+        <button type="button" onclick="closePersonalSettings()" aria-label="Close personal settings" class="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+        </button>
+      </header>
+      <form id="personalSettingsForm" onsubmit="savePersonalSettings(event)" class="mt-4 space-y-4">
+        <label class="block space-y-1.5">
+          <span class="text-xs font-medium text-slate-300">Language</span>
+          <select id="settingsLanguage" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500">
+            <option value="">Select a language</option>
+            <option value="en">English</option>
+            <option value="bn">Bangla</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+          </select>
+        </label>
+        <label class="block space-y-1.5">
+          <span class="text-xs font-medium text-slate-300">Time zone</span>
+          <input id="settingsTimezone" type="text" maxlength="80" placeholder="For example, Asia/Dhaka" class="w-full rounded-lg border border-slate-700 bg-[#060c1b] px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-sky-500">
+        </label>
+        <fieldset class="space-y-3 rounded-xl border border-slate-800 bg-[#070e21]/80 p-4">
+          <legend class="px-1 text-xs font-semibold text-slate-200">Notifications</legend>
+          <label class="flex items-center gap-3 text-xs text-slate-300">
+            <input id="settingsEmailNotifications" type="checkbox" class="h-4 w-4 accent-sky-500">
+            Email updates and market summaries
+          </label>
+          <label class="flex items-center gap-3 text-xs text-slate-300">
+            <input id="settingsSecurityNotifications" type="checkbox" class="h-4 w-4 accent-sky-500">
+            Important account security alerts
+          </label>
+        </fieldset>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closePersonalSettings()" class="rounded-lg border border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:brightness-110">Save settings</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="securityOptionsModal" class="fixed inset-0 z-[65] hidden overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="securityOptionsTitle">
+    <section class="panel mx-auto my-6 w-full max-w-lg rounded-2xl p-4 sm:p-6">
+      <header class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-[.18em] text-sky-400">Account access</div>
+          <h2 id="securityOptionsTitle" tabindex="-1" class="mt-1 text-xl font-bold text-white">Security</h2>
+        </div>
+        <button type="button" onclick="closeSecurityOptions()" aria-label="Close security options" class="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="mt-4 rounded-xl border border-slate-800 bg-[#070e21]/80 p-4">
+        <div class="flex items-start gap-3">
+          <i data-lucide="lock-keyhole" class="mt-0.5 h-5 w-5 shrink-0 text-sky-400" aria-hidden="true"></i>
+          <div>
+            <h3 class="text-sm font-semibold text-white">Password and account security</h3>
+            <p class="mt-1 text-xs leading-5 text-slate-400">Password changes and additional security controls must be completed through the secure account service. They are not available in this dashboard yet.</p>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end">
+        <button type="button" onclick="closeSecurityOptions()" class="rounded-lg border border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:bg-slate-800">Close</button>
+      </div>
+    </section>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-[#0c1834] border border-sky-400/40 px-4 py-3 text-xs text-white shadow-2xl">
     <span id="toastMessage"></span>
@@ -671,8 +916,26 @@
       { symbol: 'NFLX', name: 'Netflix Inc.', category: 'stocks', chartSymbol: 'NASDAQ:NFLX', badge: 'N', badgeBg: 'bg-red-600 text-white' },
       { symbol: 'XAUUSD', name: 'Gold', category: 'commodities', chartSymbol: 'TVC:GOLD', badge: 'Au', badgeBg: 'bg-amber-400 text-slate-950' },
       { symbol: 'CL', name: 'Crude Oil (WTI)', category: 'commodities', chartSymbol: 'TVC:USOIL', badge: 'O', badgeBg: 'bg-sky-500 text-white' },
-      { symbol: 'BTC/USDT', name: 'Bitcoin', category: 'crypto', coinId: 'bitcoin', chartSymbol: 'BINANCE:BTCUSDT', badge: '₿', badgeBg: 'bg-amber-500 text-slate-950' },
-      { symbol: 'ETH/USDT', name: 'Ethereum', category: 'crypto', coinId: 'ethereum', chartSymbol: 'BINANCE:ETHUSDT', badge: 'Ξ', badgeBg: 'bg-indigo-500 text-white' }
+      { symbol: 'XAGUSD', name: 'Silver', category: 'commodities', chartSymbol: 'TVC:SILVER', badge: 'Ag', badgeBg: 'bg-slate-400 text-slate-950' },
+      { symbol: 'BZ', name: 'Brent Crude Oil', category: 'commodities', chartSymbol: 'TVC:UKOIL', badge: 'Br', badgeBg: 'bg-cyan-700 text-white' },
+      { symbol: 'NG', name: 'Natural Gas', category: 'commodities', chartSymbol: 'TVC:NATGAS', badge: 'NG', badgeBg: 'bg-sky-700 text-white' },
+      { symbol: 'HG', name: 'Copper', category: 'commodities', chartSymbol: 'TVC:COPPER', badge: 'Cu', badgeBg: 'bg-orange-700 text-white' },
+      { symbol: 'XPTUSD', name: 'Platinum', category: 'commodities', chartSymbol: null, badge: 'Pt', badgeBg: 'bg-slate-500 text-white' },
+      { symbol: 'XPDUSD', name: 'Palladium', category: 'commodities', chartSymbol: null, badge: 'Pd', badgeBg: 'bg-zinc-600 text-white' },
+      { symbol: 'ZW', name: 'Wheat', category: 'commodities', chartSymbol: null, badge: 'W', badgeBg: 'bg-yellow-600 text-slate-950' },
+      { symbol: 'ZC', name: 'Corn', category: 'commodities', chartSymbol: null, badge: 'C', badgeBg: 'bg-amber-500 text-slate-950' },
+      { symbol: 'ZS', name: 'Soybeans', category: 'commodities', chartSymbol: null, badge: 'S', badgeBg: 'bg-lime-600 text-white' },
+      { symbol: 'KC', name: 'Coffee', category: 'commodities', chartSymbol: null, badge: 'K', badgeBg: 'bg-stone-600 text-white' },
+      { symbol: 'BTC', name: 'Bitcoin', category: 'crypto', coinId: 'bitcoin', chartSymbol: 'BINANCE:BTCUSDT', badge: '₿', badgeBg: 'bg-amber-500 text-slate-950' },
+      { symbol: 'ETH', name: 'Ethereum', category: 'crypto', coinId: 'ethereum', chartSymbol: 'BINANCE:ETHUSDT', badge: 'Ξ', badgeBg: 'bg-indigo-500 text-white' },
+      { symbol: 'USDT', name: 'Tether', category: 'crypto', coinId: 'tether', chartSymbol: null, badge: '₮', badgeBg: 'bg-emerald-600 text-white' },
+      { symbol: 'BNB', name: 'BNB', category: 'crypto', coinId: 'binancecoin', chartSymbol: 'BINANCE:BNBUSDT', badge: 'BNB', badgeBg: 'bg-yellow-500 text-slate-950' },
+      { symbol: 'XRP', name: 'XRP', category: 'crypto', coinId: 'ripple', chartSymbol: 'BINANCE:XRPUSDT', badge: 'XRP', badgeBg: 'bg-slate-600 text-white' },
+      { symbol: 'SOL', name: 'Solana', category: 'crypto', coinId: 'solana', chartSymbol: 'BINANCE:SOLUSDT', badge: 'SOL', badgeBg: 'bg-purple-600 text-white' },
+      { symbol: 'USDC', name: 'USD Coin', category: 'crypto', coinId: 'usd-coin', chartSymbol: null, badge: 'USD', badgeBg: 'bg-blue-600 text-white' },
+      { symbol: 'TRX', name: 'TRON', category: 'crypto', coinId: 'tron', chartSymbol: 'BINANCE:TRXUSDT', badge: 'TRX', badgeBg: 'bg-rose-600 text-white' },
+      { symbol: 'DOGE', name: 'Dogecoin', category: 'crypto', coinId: 'dogecoin', chartSymbol: 'BINANCE:DOGEUSDT', badge: 'Ð', badgeBg: 'bg-amber-600 text-slate-950' },
+      { symbol: 'ADA', name: 'Cardano', category: 'crypto', coinId: 'cardano', chartSymbol: 'BINANCE:ADAUSDT', badge: 'ADA', badgeBg: 'bg-blue-500 text-white' }
     ];
     assets.forEach(asset => {
       asset.price = null;
@@ -705,7 +968,7 @@
     let state = loadState();
     let currentWatchlistCat = 'stocks';
     let currentPopularCat = 'stocks';
-    let currentSymbol = 'BTC/USDT';
+    let currentSymbol = 'BTC';
     let currentTradeSide = 'Buy';
     let currentFinanceMode = 'deposit';
     let currentBottomTab = 'open';
@@ -855,17 +1118,405 @@
       document.head.append(script);
     }
 
-    function hydrateUserProfile() {
+    const ACCOUNT_PROFILE_STORAGE_KEY = 'nexus_member_profile_v1';
+    const ACCOUNT_PREFERENCES_STORAGE_KEY = 'nexus_member_preferences_v1';
+    const EMPTY_ACCOUNT_PREFERENCES = {
+      language: '',
+      timezone: '',
+      emailNotifications: false,
+      securityNotifications: false
+    };
+    const EMPTY_ACCOUNT_PROFILE = {
+      fullName: '',
+      dateOfBirth: '',
+      gender: '',
+      nationality: '',
+      address: '',
+      email: '',
+      phone: '',
+      timezone: '',
+      photo: ''
+    };
+    const PROFILE_COMPLETION_FIELDS = [
+      ['fullName', 'Full legal name'],
+      ['dateOfBirth', 'Date of birth'],
+      ['gender', 'Gender'],
+      ['nationality', 'Nationality'],
+      ['address', 'Address'],
+      ['email', 'Account email'],
+      ['phone', 'Phone number'],
+      ['timezone', 'Time zone'],
+      ['photo', 'Profile picture']
+    ];
+    let accountProfileStorageError = '';
+    let savedAccountProfile = loadAccountProfile();
+    let accountProfileDraft = { ...savedAccountProfile };
+    let accountProfileEditing = false;
+    let accountProfileOpener = null;
+    let personalSettingsOpener = null;
+    let securityOptionsOpener = null;
+
+    function loadAccountProfile() {
       try {
-        const session = JSON.parse(localStorage.getItem('nexus_auth_session') || 'null');
-        if (session?.user?.full_name) {
-          const name = session.user.full_name;
-          document.getElementById('headerUserName').textContent = name;
-          const initials = name.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'TI';
-          document.getElementById('userAvatar').textContent = initials;
-        }
-      } catch {}
+        const saved = JSON.parse(localStorage.getItem(ACCOUNT_PROFILE_STORAGE_KEY) || 'null');
+        if (!saved || typeof saved !== 'object') return { ...EMPTY_ACCOUNT_PROFILE };
+        return {
+          ...EMPTY_ACCOUNT_PROFILE,
+          ...Object.fromEntries(Object.keys(EMPTY_ACCOUNT_PROFILE)
+            .filter(key => key !== 'photo')
+            .map(key => [key, typeof saved[key] === 'string' ? saved[key] : ''])),
+          photo: typeof saved.photo === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(saved.photo) && saved.photo.length <= 1_500_000
+            ? saved.photo
+            : ''
+        };
+      } catch (error) {
+        accountProfileStorageError = 'Saved profile data could not be read from this browser.';
+        console.error('Unable to read local account profile:', error);
+        return { ...EMPTY_ACCOUNT_PROFILE };
+      }
     }
+
+    function getCurrentAccountUser() {
+      for (const key of ['nexus_user', 'nexus_auth_session']) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(key) || 'null');
+          const user = key === 'nexus_auth_session' ? stored?.user : stored;
+          if (user && typeof user === 'object') return user;
+        } catch (error) {
+          console.error(`Unable to read ${key}:`, error);
+        }
+      }
+      return {};
+    }
+
+    const currentAccountUser = getCurrentAccountUser();
+    if (!savedAccountProfile.fullName && typeof currentAccountUser.full_name === 'string') {
+      savedAccountProfile.fullName = currentAccountUser.full_name.trim();
+    }
+    if (!savedAccountProfile.email && typeof currentAccountUser.email === 'string') {
+      savedAccountProfile.email = currentAccountUser.email.trim();
+    }
+    accountProfileDraft = { ...savedAccountProfile };
+
+    function hydrateUserProfile() {
+      const name = savedAccountProfile.fullName.trim() || (typeof currentAccountUser.full_name === 'string' ? currentAccountUser.full_name.trim() : '');
+      const email = savedAccountProfile.email.trim() || (typeof currentAccountUser.email === 'string' ? currentAccountUser.email.trim() : '');
+      const initials = name ? name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() : 'M';
+      document.getElementById('headerUserName').textContent = name || 'Member';
+      document.getElementById('profileMenuName').textContent = name || 'Member';
+      document.getElementById('profileMenuEmail').textContent = email || 'Member account';
+      document.getElementById('userAvatarInitials').textContent = initials;
+      const avatar = document.getElementById('userAvatarImage');
+      avatar.classList.toggle('hidden', !savedAccountProfile.photo);
+      avatar.src = savedAccountProfile.photo || '';
+      document.getElementById('userAvatarInitials').classList.toggle('hidden', Boolean(savedAccountProfile.photo));
+      const accountValues = [
+        ['accountInfoId', currentAccountUser.id ?? currentAccountUser.account_id],
+        ['accountInfoUsername', currentAccountUser.username],
+        ['accountInfoType', currentAccountUser.account_type],
+        ['accountInfoCreated', currentAccountUser.created_at ?? currentAccountUser.createdAt],
+        ['accountInfoMembership', currentAccountUser.membership_level ?? currentAccountUser.membership],
+        ['accountInfoStatus', currentAccountUser.account_status ?? currentAccountUser.status]
+      ];
+      accountValues.forEach(([id, value]) => {
+        document.getElementById(id).textContent = value === undefined || value === null || value === '' ? 'Not provided' : String(value);
+      });
+    }
+
+    function showAccountProfileMessage(message, type = 'success') {
+      const element = document.getElementById('accountProfileMessage');
+      element.textContent = message;
+      element.className = `rounded-lg border px-3 py-2.5 text-xs ${
+        type === 'error'
+          ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+          : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+      }`;
+    }
+
+    function updateProfileCompletion() {
+      const missing = PROFILE_COMPLETION_FIELDS.filter(([key]) => !String(accountProfileDraft[key] || '').trim());
+      const completed = PROFILE_COMPLETION_FIELDS.length - missing.length;
+      const percent = Math.round((completed / PROFILE_COMPLETION_FIELDS.length) * 100);
+      document.getElementById('profileCompletionValue').textContent = `${percent}%`;
+      document.getElementById('profileCompletionBar').style.width = `${percent}%`;
+      document.querySelector('[role="progressbar"][aria-label="Profile completion"]').setAttribute('aria-valuenow', String(percent));
+      document.getElementById('profileCompletionSummary').textContent = missing.length
+        ? `${completed} of ${PROFILE_COMPLETION_FIELDS.length} profile items complete.`
+        : 'Your profile information is complete.';
+      const list = document.getElementById('profileMissingList');
+      list.replaceChildren();
+      if (!missing.length) {
+        const item = document.createElement('li');
+        item.className = 'text-emerald-300';
+        item.textContent = 'Nothing missing';
+        list.append(item);
+        return;
+      }
+      missing.forEach(([, label]) => {
+        const item = document.createElement('li');
+        item.className = 'flex items-center gap-2';
+        item.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>';
+        const text = document.createElement('span');
+        text.textContent = label;
+        item.append(text);
+        list.append(item);
+      });
+    }
+
+    function updateAccountProfilePhoto() {
+      const image = document.getElementById('accountProfileImage');
+      const fallback = document.getElementById('accountProfileImageFallback');
+      if (accountProfileDraft.photo) {
+        image.src = accountProfileDraft.photo;
+        image.classList.remove('hidden');
+        fallback.classList.add('hidden');
+      } else {
+        image.removeAttribute('src');
+        image.classList.add('hidden');
+        fallback.classList.remove('hidden');
+      }
+      const removeButton = document.getElementById('removeAccountPhotoButton');
+      removeButton.disabled = !accountProfileEditing || !accountProfileDraft.photo;
+    }
+
+    function renderAccountProfile() {
+      document.getElementById('profileFullName').value = accountProfileDraft.fullName;
+      document.getElementById('profileDateOfBirth').value = accountProfileDraft.dateOfBirth;
+      document.getElementById('profileGender').value = accountProfileDraft.gender;
+      document.getElementById('profileNationality').value = accountProfileDraft.nationality;
+      document.getElementById('profileAddress').value = accountProfileDraft.address;
+      document.getElementById('profileEmail').value = accountProfileDraft.email;
+      document.getElementById('profilePhone').value = accountProfileDraft.phone;
+      document.getElementById('profileTimezone').value = accountProfileDraft.timezone;
+      document.getElementById('accountProfileName').textContent = accountProfileDraft.fullName.trim() || 'Your profile';
+      document.getElementById('accountProfileFields').disabled = !accountProfileEditing;
+      document.getElementById('uploadAccountPhotoLabel').classList.toggle('pointer-events-none', !accountProfileEditing);
+      document.getElementById('uploadAccountPhotoLabel').classList.toggle('opacity-50', !accountProfileEditing);
+      document.getElementById('accountPhotoInput').disabled = !accountProfileEditing;
+      document.getElementById('editAccountProfileButton').classList.toggle('hidden', accountProfileEditing);
+      document.getElementById('cancelAccountEditButton').classList.toggle('hidden', !accountProfileEditing);
+      document.getElementById('saveAccountProfileButton').classList.toggle('hidden', !accountProfileEditing);
+      updateAccountProfilePhoto();
+      updateProfileCompletion();
+    }
+
+    function updateAccountProfileDraftFromForm() {
+      accountProfileDraft.fullName = document.getElementById('profileFullName').value.trim();
+      accountProfileDraft.dateOfBirth = document.getElementById('profileDateOfBirth').value;
+      accountProfileDraft.gender = document.getElementById('profileGender').value;
+      accountProfileDraft.nationality = document.getElementById('profileNationality').value.trim();
+      accountProfileDraft.address = document.getElementById('profileAddress').value.trim();
+      accountProfileDraft.email = document.getElementById('profileEmail').value.trim();
+      accountProfileDraft.phone = document.getElementById('profilePhone').value.trim();
+      accountProfileDraft.timezone = document.getElementById('profileTimezone').value.trim();
+      document.getElementById('accountProfileName').textContent = accountProfileDraft.fullName || 'Your profile';
+      updateProfileCompletion();
+    }
+
+    function openAccountNavigator(section = 'profile', opener = document.activeElement) {
+      closeProfileDropdown();
+      accountProfileOpener = opener;
+      accountProfileDraft = { ...savedAccountProfile };
+      accountProfileEditing = false;
+      document.getElementById('accountProfileMessage').classList.add('hidden');
+      renderAccountProfile();
+      const modal = document.getElementById('accountNavigator');
+      modal.classList.remove('hidden');
+      if (accountProfileStorageError) {
+        showAccountProfileMessage(accountProfileStorageError, 'error');
+        accountProfileStorageError = '';
+      }
+      if (section === 'information') {
+        requestAnimationFrame(() => {
+          const information = document.getElementById('accountInformationCard');
+          information.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          information.focus({ preventScroll: true });
+        });
+      } else {
+        document.getElementById('editAccountProfileButton').focus();
+      }
+    }
+
+    function closeAccountNavigator() {
+      if (accountProfileEditing) cancelAccountProfile(false);
+      document.getElementById('accountNavigator').classList.add('hidden');
+      if (accountProfileOpener?.isConnected) accountProfileOpener.focus();
+    }
+
+    function editAccountProfile() {
+      accountProfileDraft = { ...savedAccountProfile };
+      accountProfileEditing = true;
+      document.getElementById('accountProfileMessage').classList.add('hidden');
+      renderAccountProfile();
+      document.getElementById('profileFullName').focus();
+    }
+
+    function cancelAccountProfile(closeModal = true) {
+      accountProfileDraft = { ...savedAccountProfile };
+      accountProfileEditing = false;
+      document.getElementById('accountPhotoInput').value = '';
+      renderAccountProfile();
+      document.getElementById('accountProfileMessage').classList.add('hidden');
+      if (closeModal) closeAccountNavigator();
+    }
+
+    function saveAccountProfile(event) {
+      event.preventDefault();
+      if (!accountProfileEditing) return;
+      const form = document.getElementById('accountProfileForm');
+      if (!form.reportValidity()) return;
+      updateAccountProfileDraftFromForm();
+      try {
+        localStorage.setItem(ACCOUNT_PROFILE_STORAGE_KEY, JSON.stringify(accountProfileDraft));
+      } catch (error) {
+        console.error('Unable to save the local account profile:', error);
+        showAccountProfileMessage('Your profile could not be saved in this browser. Check available local storage and try again.', 'error');
+        return;
+      }
+      savedAccountProfile = { ...accountProfileDraft };
+      accountProfileEditing = false;
+      renderAccountProfile();
+      hydrateUserProfile();
+      showAccountProfileMessage('Profile saved successfully on this device.', 'success');
+    }
+
+    function removeAccountPhoto() {
+      if (!accountProfileEditing) return;
+      accountProfileDraft.photo = '';
+      document.getElementById('accountPhotoInput').value = '';
+      updateAccountProfilePhoto();
+      updateProfileCompletion();
+    }
+
+    function handleAccountPhotoSelection(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        showAccountProfileMessage('Choose a PNG, JPEG, or WebP image.', 'error');
+        event.target.value = '';
+        return;
+      }
+      if (file.size > 1_048_576) {
+        showAccountProfileMessage('Choose an image smaller than 1 MB.', 'error');
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => showAccountProfileMessage('The selected image could not be read. Please try another file.', 'error');
+      reader.onload = () => {
+        if (!accountProfileEditing || typeof reader.result !== 'string') return;
+        accountProfileDraft.photo = reader.result;
+        updateAccountProfilePhoto();
+        updateProfileCompletion();
+        document.getElementById('accountProfileMessage').classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function toggleProfileDropdown() {
+      const menu = document.getElementById('profileDropdownMenu');
+      const toggle = document.getElementById('profileDropdownToggle');
+      const willOpen = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !willOpen);
+      toggle.setAttribute('aria-expanded', String(willOpen));
+      toggle.setAttribute('aria-label', willOpen ? 'Close profile menu' : 'Open profile menu');
+      toggle.querySelector('[data-lucide="chevron-down"]').classList.toggle('rotate-180', willOpen);
+    }
+
+    function closeProfileDropdown() {
+      document.getElementById('profileDropdownMenu').classList.add('hidden');
+      const toggle = document.getElementById('profileDropdownToggle');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Open profile menu');
+      toggle.querySelector('[data-lucide="chevron-down"]').classList.remove('rotate-180');
+    }
+
+    function loadPersonalSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(ACCOUNT_PREFERENCES_STORAGE_KEY) || 'null');
+        if (!saved || typeof saved !== 'object') return { ...EMPTY_ACCOUNT_PREFERENCES };
+        return {
+          language: typeof saved.language === 'string' ? saved.language : '',
+          timezone: typeof saved.timezone === 'string' ? saved.timezone : '',
+          emailNotifications: saved.emailNotifications === true,
+          securityNotifications: saved.securityNotifications === true
+        };
+      } catch (error) {
+        console.error('Unable to read local account preferences:', error);
+        openToast('Saved personal settings could not be read in this browser.');
+        return { ...EMPTY_ACCOUNT_PREFERENCES };
+      }
+    }
+
+    function openPersonalSettings(opener = document.activeElement) {
+      closeProfileDropdown();
+      personalSettingsOpener = opener;
+      const preferences = loadPersonalSettings();
+      document.getElementById('settingsLanguage').value = preferences.language;
+      document.getElementById('settingsTimezone').value = preferences.timezone;
+      document.getElementById('settingsEmailNotifications').checked = preferences.emailNotifications;
+      document.getElementById('settingsSecurityNotifications').checked = preferences.securityNotifications;
+      document.getElementById('personalSettingsModal').classList.remove('hidden');
+      document.getElementById('settingsLanguage').focus();
+    }
+
+    function closePersonalSettings() {
+      document.getElementById('personalSettingsModal').classList.add('hidden');
+      if (personalSettingsOpener?.isConnected) personalSettingsOpener.focus();
+    }
+
+    function savePersonalSettings(event) {
+      event.preventDefault();
+      const preferences = {
+        language: document.getElementById('settingsLanguage').value,
+        timezone: document.getElementById('settingsTimezone').value.trim(),
+        emailNotifications: document.getElementById('settingsEmailNotifications').checked,
+        securityNotifications: document.getElementById('settingsSecurityNotifications').checked
+      };
+      try {
+        localStorage.setItem(ACCOUNT_PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
+      } catch (error) {
+        console.error('Unable to save local account preferences:', error);
+        openToast('Personal settings could not be saved in this browser.');
+        return;
+      }
+      closePersonalSettings();
+      openToast('Personal settings saved on this device.');
+    }
+
+    function openSecurityOptions(opener = document.activeElement) {
+      closeProfileDropdown();
+      securityOptionsOpener = opener;
+      document.getElementById('securityOptionsModal').classList.remove('hidden');
+      document.getElementById('securityOptionsTitle').focus();
+    }
+
+    function closeSecurityOptions() {
+      document.getElementById('securityOptionsModal').classList.add('hidden');
+      if (securityOptionsOpener?.isConnected) securityOptionsOpener.focus();
+    }
+
+    function signOutMember() {
+      closeProfileDropdown();
+      localStorage.removeItem('nexus_token');
+      localStorage.removeItem('nexus_user');
+      localStorage.removeItem('nexus_auth_session');
+      window.location.replace('auth.html?mode=login');
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (!document.getElementById('profileDropdownMenu').classList.contains('hidden')) {
+        closeProfileDropdown();
+        document.getElementById('profileDropdownToggle').focus();
+      } else if (!document.getElementById('personalSettingsModal').classList.contains('hidden')) {
+        closePersonalSettings();
+      } else if (!document.getElementById('securityOptionsModal').classList.contains('hidden')) {
+        closeSecurityOptions();
+      } else if (!document.getElementById('accountNavigator').classList.contains('hidden')) {
+        closeAccountNavigator();
+      }
+    });
 
     function renderBalances() {
       const btcPrice = assets.find(asset => asset.coinId === 'bitcoin')?.price;
@@ -925,7 +1576,7 @@
         const matchCat = a.category === currentWatchlistCat;
         const matchQuery = !query || a.symbol.toLowerCase().includes(query) || a.name.toLowerCase().includes(query);
         return matchCat && matchQuery;
-      }).slice(0, 6);
+      });
 
       document.getElementById('watchlistRows').innerHTML = list.map(item => `
         <div onclick="selectSymbol('${item.symbol}')" class="grid grid-cols-12 items-center py-2 px-1.5 rounded-lg hover:bg-slate-800/60 cursor-pointer transition">
@@ -985,10 +1636,10 @@
 
     function renderPopularMarkets() {
       const popularSymbols = currentPopularCat === 'stocks'
-        ? ['AAPL', 'TSLA', 'XAUUSD', 'BTC/USDT', 'ETH/USDT', 'CL']
+        ? ['AAPL', 'TSLA', 'XAUUSD', 'BTC', 'ETH', 'CL']
         : assets.filter(a => currentPopularCat === 'all' || a.category === currentPopularCat).slice(0, 6).map(a => a.symbol);
 
-      const items = popularSymbols.map(sym => assets.find(a => a.symbol === sym)).filter(Boolean);
+      const items = popularSymbols.map(sym => assets.find(a => a.symbol === sym)).filter(Boolean).slice(0, 6);
 
       document.getElementById('popularMarketsGrid').innerHTML = items.map(item => `
         <div class="rounded-xl bg-[#070e21] border border-slate-800/90 hover:border-sky-500/40 p-3 flex flex-col justify-between space-y-3 transition">
@@ -1224,6 +1875,16 @@
     }
 
     document.getElementById('globalSearch').addEventListener('input', renderWatchlist);
+    ['profileFullName', 'profileDateOfBirth', 'profileGender', 'profileNationality', 'profileAddress', 'profileEmail', 'profilePhone', 'profileTimezone'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAccountProfileDraftFromForm);
+      document.getElementById(id).addEventListener('change', updateAccountProfileDraftFromForm);
+    });
+    document.addEventListener('click', event => {
+      if (!document.getElementById('profileDropdownContainer').contains(event.target)) closeProfileDropdown();
+    });
+    document.getElementById('accountPhotoInput').addEventListener('change', handleAccountPhotoSelection);
+    document.getElementById('profileDateOfBirth').max = new Date().toISOString().slice(0, 10);
+    renderAccountProfile();
 
     const requestedMarket = new URLSearchParams(location.search).get('market');
     if (['stocks', 'commodities', 'crypto'].includes(requestedMarket)) switchWatchlistTab(requestedMarket);
