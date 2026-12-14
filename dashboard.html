@@ -169,50 +169,19 @@
 
         <!-- Trade Group -->
         <div class="pt-1 border-t border-slate-800/70">
-          <div class="flex items-center justify-between px-3 py-2 text-slate-300 font-medium">
+          <button type="button" onclick="const submenu = document.getElementById('trade-submenu'); const isExpanded = this.getAttribute('aria-expanded') === 'true'; this.setAttribute('aria-expanded', String(!isExpanded)); submenu.classList.toggle('hidden', isExpanded); this.querySelector('.trade-chevron').classList.toggle('rotate-180', !isExpanded);" aria-expanded="true" aria-controls="trade-submenu" class="w-full flex items-center justify-between px-3 py-2 text-slate-300 font-medium text-left">
             <span class="flex items-center gap-2.5"><i data-lucide="arrow-left-right" class="w-4 h-4 text-sky-400"></i> Trade</span>
-            <i data-lucide="chevron-up" class="w-3.5 h-3.5 text-slate-500"></i>
-          </div>
-          <div class="pl-5 space-y-0.5 text-slate-400">
+            <i data-lucide="chevron-down" class="trade-chevron w-3.5 h-3.5 text-slate-500 transition-transform rotate-180"></i>
+          </button>
+          <div id="trade-submenu" class="pl-5 space-y-0.5 text-slate-400">
             <button onclick="openFinanceModal('transfer')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i> Convert
             </button>
-
-            <div class="pt-1">
-              <div class="flex items-center gap-2 px-2.5 py-1 text-slate-300 font-medium">
-                <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-emerald-400"></i> Stocks Trading
-              </div>
-              <div class="pl-4 space-y-0.5 text-[11px]">
-                <button onclick="openTradeModal('AAPL', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Day Trading</button>
-                <button onclick="openTradeModal('AAPL', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Buy &amp; Sell</button>
-                <button onclick="openTradeModal('MSFT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Long-Term Investment</button>
-              </div>
-            </div>
-
-            <div class="pt-1">
-              <div class="flex items-center gap-2 px-2.5 py-1 text-slate-300 font-medium">
-                <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i> Commodities Trading
-              </div>
-              <div class="pl-4 space-y-0.5 text-[11px]">
-                <button onclick="openTradeModal('GOLD', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Day Trading</button>
-                <button onclick="openTradeModal('GOLD', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Buy &amp; Sell</button>
-                <button onclick="openTradeModal('OIL', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Long-Term Investment</button>
-                <button onclick="openTradeModal('OIL', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Futures Trading</button>
-              </div>
-            </div>
-
-            <div class="pt-1">
-              <div class="flex items-center gap-2 px-2.5 py-1 text-slate-300 font-medium">
-                <i data-lucide="wallet" class="w-3.5 h-3.5 text-indigo-400"></i> Crypto Trading
-              </div>
-              <div class="pl-4 space-y-0.5 text-[11px]">
-                <button onclick="openTradeModal('BTC/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Spot Trading</button>
-                <button onclick="openTradeModal('BTC/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Futures Trading</button>
-                <button onclick="openTradeModal('ETH/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Perpetual Trading</button>
-                <button onclick="openTradeModal('ETH/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Margin Trading</button>
-                <button onclick="openTradeModal('BTC/USDT', 'Buy')" class="block w-full text-left px-2 py-1 rounded hover:bg-slate-800/60 hover:text-white">• Options Trading</button>
-              </div>
-            </div>
+            <button type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">P2P Trading</button>
+            <button type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">Day Trading</button>
+            <button type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">Spot Trading</button>
+            <button type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">Position Trading</button>
+            <button type="button" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">Futures Trading</button>
           </div>
         </div>
 
