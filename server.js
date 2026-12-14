@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import authHandler from './api/auth.js';
 import dashboardHandler from './api/dashboard.js';
 import adminHandler from './api/admin.js';
+import marketsHandler from './api/markets.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,6 +26,12 @@ const DEFAULT_COIN_IDS = [
 
 const PRICE_CACHE_TTL_MS = Number(process.env.PRICE_CACHE_TTL_MS) || 30_000;
 const priceCacheByKey = new Map();
+const MARKET_DIRECTORY_CACHE_TTL_MS = Number(process.env.MARKET_DIRECTORY_CACHE_TTL_MS) || 60_000;
+const marketDirectoryCache = new Map();
+const marketPairsCache = new Map();
+const legacyMarketRequests = new Map();
+const LEGACY_MARKET_RATE_WINDOW_MS = 60_000;
+const LEGACY_MARKET_RATE_LIMIT = 60;
 
 function normalizeCoinIds(rawIds) {
   const list = Array.isArray(rawIds)
@@ -50,6 +57,27 @@ function jsonResponse(res, statusCode, payload, extraHeaders = {}) {
   if (!res.writableEnded) {
     res.end(JSON.stringify(payload));
   }
+}
+
+function allowLegacyMarketRequest(req, res) {
+  const client = req.socket?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const current = legacyMarketRequests.get(client);
+  if (!current || now - current.startedAt >= LEGACY_MARKET_RATE_WINDOW_MS) {
+    if (!current && legacyMarketRequests.size >= 10_000) {
+      legacyMarketRequests.delete(legacyMarketRequests.keys().next().value);
+    }
+    legacyMarketRequests.set(client, { startedAt: now, count: 1 });
+    return true;
+  }
+  if (current.count >= LEGACY_MARKET_RATE_LIMIT) {
+    res.statusCode = 429;
+    res.setHeader('Retry-After', String(Math.ceil((LEGACY_MARKET_RATE_WINDOW_MS - (now - current.startedAt)) / 1000)));
+    jsonResponse(res, 429, { error: 'Market data request limit reached. Retry shortly.' });
+    return false;
+  }
+  current.count += 1;
+  return true;
 }
 
 async function fetchCoinGeckoSimplePrice(ids, vsCurrencies = 'usd') {
@@ -109,10 +137,10 @@ async function getLiveCryptoPrices(rawIds) {
         formatted[id] = {
           id,
           usd: entry.usd,
-          change24h: typeof entry.usd_24h_change === 'number' ? entry.usd_24h_change : 0,
-          volume24h: typeof entry.usd_24h_vol === 'number' ? entry.usd_24h_vol : 0,
-          marketCap: typeof entry.usd_market_cap === 'number' ? entry.usd_market_cap : 0,
-          lastUpdatedAt: entry.last_updated_at ? new Date(entry.last_updated_at * 1000).toISOString() : new Date().toISOString()
+          change24h: typeof entry.usd_24h_change === 'number' ? entry.usd_24h_change : null,
+          volume24h: typeof entry.usd_24h_vol === 'number' ? entry.usd_24h_vol : null,
+          marketCap: typeof entry.usd_market_cap === 'number' ? entry.usd_market_cap : null,
+          lastUpdatedAt: entry.last_updated_at ? new Date(entry.last_updated_at * 1000).toISOString() : null
         };
       }
     }
@@ -173,6 +201,217 @@ async function pricesHandler(req, res, url) {
   }
 }
 
+async function fetchCoinGeckoMarkets(page, ids = '') {
+  const url = new URL('https://api.coingecko.com/api/v3/coins/markets');
+  url.searchParams.set('vs_currency', 'usd');
+  if (ids) {
+    url.searchParams.set('ids', ids);
+  } else {
+    url.searchParams.set('order', 'market_cap_desc');
+    url.searchParams.set('per_page', '100');
+    url.searchParams.set('page', String(page));
+  }
+  url.searchParams.set('sparkline', 'false');
+  url.searchParams.set('price_change_percentage', '24h');
+
+  const headers = {
+    Accept: 'application/json',
+    'User-Agent': 'Nexus-Multi-Invest/1.0'
+  };
+  if (process.env.COINGECKO_API_KEY) {
+    headers['x-cg-demo-api-key'] = process.env.COINGECKO_API_KEY;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const response = await fetch(url, { headers, signal: controller.signal });
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => '');
+      throw new Error(`CoinGecko API returned ${response.status}${errorText ? `: ${errorText.slice(0, 120)}` : ''}`);
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function fetchCoinGeckoTickers(id) {
+  const url = new URL(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/tickers`);
+  url.searchParams.set('order', 'volume_desc');
+  url.searchParams.set('per_page', '10');
+  url.searchParams.set('page', '1');
+  url.searchParams.set('depth', 'true');
+  const headers = {
+    Accept: 'application/json',
+    'User-Agent': 'Nexus-Multi-Invest/1.0'
+  };
+  if (process.env.COINGECKO_API_KEY) {
+    headers['x-cg-demo-api-key'] = process.env.COINGECKO_API_KEY;
+  }
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const response = await fetch(url, { headers, signal: controller.signal });
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => '');
+      throw new Error(`CoinGecko API returned ${response.status}${errorText ? `: ${errorText.slice(0, 120)}` : ''}`);
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function marketDirectoryHandler(req, res, url) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    jsonResponse(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD, OPTIONS' });
+    return;
+  }
+
+  const rawPage = url?.searchParams?.get('page') || '1';
+  const requestedPage = Number(rawPage);
+  if (!/^\d+$/.test(rawPage) || !Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 100) {
+    jsonResponse(res, 400, { error: 'Page must be an integer between 1 and 100' });
+    return;
+  }
+
+  const rawIds = url?.searchParams?.get('ids') || '';
+  const coinIds = rawIds ? [...new Set(rawIds.split(',').map((id) => id.trim().toLowerCase()))] : [];
+  if (rawIds && (coinIds.length > 10 || coinIds.some((id) => !/^[a-z0-9-]{1,80}$/.test(id)))) {
+    jsonResponse(res, 400, { error: 'Coin IDs must be valid CoinGecko IDs, with no more than 10 per request' });
+    return;
+  }
+
+  const cacheKey = coinIds.length ? `ids:${coinIds.join(',')}` : `page:${requestedPage}`;
+  const now = Date.now();
+  const cached = marketDirectoryCache.get(cacheKey);
+  if (cached && now < cached.expiresAt) {
+    if (req.method === 'HEAD') {
+      res.statusCode = 200;
+      res.setHeader('Cache-Control', 'no-store');
+      res.end();
+      return;
+    }
+    jsonResponse(res, 200, { ...cached.payload, cached: true, stale: false });
+    return;
+  }
+
+  try {
+    const coins = await fetchCoinGeckoMarkets(requestedPage, coinIds.join(','));
+    const latestCoinUpdate = coins
+      .map((coin) => Date.parse(coin.last_updated || ''))
+      .filter(Number.isFinite)
+      .sort((a, b) => b - a)[0];
+    const payload = {
+      source: 'CoinGecko',
+      attribution: 'Market data provided by CoinGecko. Prices are provider snapshots, not exchange-executable quotes.',
+      updatedAt: latestCoinUpdate ? new Date(latestCoinUpdate).toISOString() : null,
+      retrievedAt: new Date().toISOString(),
+      page: requestedPage,
+      pageSize: 100,
+      coins
+    };
+    marketDirectoryCache.set(cacheKey, {
+      payload,
+      expiresAt: now + MARKET_DIRECTORY_CACHE_TTL_MS
+    });
+    if (req.method === 'HEAD') {
+      res.statusCode = 200;
+      res.setHeader('Cache-Control', 'no-store');
+      res.end();
+      return;
+    }
+    jsonResponse(res, 200, { ...payload, cached: false, stale: false });
+  } catch (err) {
+    if (cached?.payload) {
+      if (req.method === 'HEAD') {
+        res.statusCode = 200;
+        res.setHeader('Cache-Control', 'no-store');
+        res.end();
+        return;
+      }
+      jsonResponse(res, 200, {
+        ...cached.payload,
+        cached: true,
+        stale: true,
+        warning: err.message
+      });
+      return;
+    }
+    console.error('Market directory error:', err);
+    jsonResponse(res, 502, {
+      error: 'Unable to load the CoinGecko market directory right now',
+      detail: err?.message || 'Upstream market data error'
+    });
+  }
+}
+
+async function marketPairsHandler(req, res, url) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    jsonResponse(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD, OPTIONS' });
+    return;
+  }
+  const id = url?.searchParams?.get('id')?.trim().toLowerCase() || '';
+  if (!/^[a-z0-9-]{1,80}$/.test(id)) {
+    jsonResponse(res, 400, { error: 'A valid CoinGecko coin ID is required' });
+    return;
+  }
+
+  const now = Date.now();
+  const cached = marketPairsCache.get(id);
+  if (cached && now < cached.expiresAt) {
+    if (req.method === 'HEAD') {
+      res.statusCode = 200;
+      res.setHeader('Cache-Control', 'no-store');
+      res.end();
+      return;
+    }
+    jsonResponse(res, 200, { ...cached.payload, cached: true, stale: false });
+    return;
+  }
+
+  try {
+    const result = await fetchCoinGeckoTickers(id);
+    const payload = {
+      source: 'CoinGecko',
+      retrievedAt: new Date().toISOString(),
+      tickers: (result.tickers || []).map((ticker) => ({
+        exchange: ticker.market?.name || '',
+        base: ticker.base || '',
+        target: ticker.target || '',
+        volumeUsd: typeof ticker.converted_volume?.usd === 'number' ? ticker.converted_volume.usd : null,
+        trustScore: ticker.trust_score || null,
+        tradeUrl: typeof ticker.trade_url === 'string' && ticker.trade_url.startsWith('https://') ? ticker.trade_url : null
+      }))
+    };
+    marketPairsCache.set(id, { payload, expiresAt: now + MARKET_DIRECTORY_CACHE_TTL_MS });
+    if (req.method === 'HEAD') {
+      res.statusCode = 200;
+      res.setHeader('Cache-Control', 'no-store');
+      res.end();
+      return;
+    }
+    jsonResponse(res, 200, { ...payload, cached: false, stale: false });
+  } catch (err) {
+    if (cached?.payload) {
+      if (req.method === 'HEAD') {
+        res.statusCode = 200;
+        res.setHeader('Cache-Control', 'no-store');
+        res.end();
+        return;
+      }
+      jsonResponse(res, 200, { ...cached.payload, cached: true, stale: true, warning: err.message });
+      return;
+    }
+    console.error('Market pairs error:', err);
+    jsonResponse(res, 502, {
+      error: 'Unable to load trading pairs from CoinGecko right now',
+      detail: err?.message || 'Upstream market data error'
+    });
+  }
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -193,7 +432,9 @@ const API_ROUTES = {
   '/api/auth': authHandler,
   '/api/dashboard': dashboardHandler,
   '/api/admin': adminHandler,
-  '/api/prices': pricesHandler
+  '/api/prices': pricesHandler,
+  '/api/market-directory': marketDirectoryHandler,
+  '/api/market-pairs': marketPairsHandler
 };
 
 async function readBodyBuffer(req) {
@@ -359,7 +600,15 @@ const server = http.createServer(async (req, res) => {
 
   const apiHandler = API_ROUTES[pathname];
   if (apiHandler) {
+    if (['/api/prices', '/api/market-directory', '/api/market-pairs'].includes(pathname) && !allowLegacyMarketRequest(req, res)) {
+      return;
+    }
     await forwardToHandler(req, res, url, apiHandler);
+    return;
+  }
+
+  if (pathname.startsWith('/api/markets/')) {
+    await forwardToHandler(req, res, url, marketsHandler);
     return;
   }
 

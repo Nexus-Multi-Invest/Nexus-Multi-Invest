@@ -85,29 +85,29 @@
           <button onclick="selectSymbol('BTC/USDT')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
             <span class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[10px] flex items-center justify-center">₿</span>
             <span class="font-semibold text-white">BTC/USDT</span>
-            <span class="text-slate-200 font-medium">$68,452.32</span>
-            <span class="text-emerald-400 font-semibold">+2.54%</span>
+            <span id="tickerBTCPrice" class="text-slate-400 font-medium">Quote unavailable</span>
+            <span id="tickerBTCChange" class="text-slate-500 font-semibold">—</span>
           </button>
 
           <button onclick="selectSymbol('ETH/USDT')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
             <span class="w-5 h-5 rounded-full bg-indigo-500 text-white font-bold text-[10px] flex items-center justify-center">Ξ</span>
             <span class="font-semibold text-white">ETH/USDT</span>
-            <span class="text-slate-200 font-medium">$3,482.17</span>
-            <span class="text-emerald-400 font-semibold">+1.82%</span>
+            <span id="tickerETHPrice" class="text-slate-400 font-medium">Quote unavailable</span>
+            <span id="tickerETHChange" class="text-slate-500 font-semibold">—</span>
           </button>
 
-          <button onclick="selectSymbol('GOLD')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
+          <button onclick="selectSymbol('XAUUSD')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
             <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-bold text-[9px] flex items-center justify-center">Au</span>
-            <span class="font-semibold text-white">GOLD</span>
-            <span class="text-slate-200 font-medium">$2,955.10</span>
-            <span class="text-rose-400 font-semibold">-0.32%</span>
+            <span class="font-semibold text-white">XAUUSD</span>
+            <span id="tickerGoldPrice" class="text-slate-400 font-medium">Quote unavailable</span>
+            <span id="tickerGoldChange" class="text-slate-500 font-semibold">—</span>
           </button>
 
-          <button onclick="selectSymbol('OIL')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
+          <button onclick="selectSymbol('CL')" class="flex items-center gap-2 hover:bg-slate-800/50 px-2 py-1 rounded-lg transition">
             <span class="w-5 h-5 rounded-full bg-sky-500 text-white font-bold text-[9px] flex items-center justify-center">💧</span>
-            <span class="font-semibold text-white">OIL</span>
-            <span class="text-slate-200 font-medium">$72.41</span>
-            <span class="text-emerald-400 font-semibold">+0.68%</span>
+            <span class="font-semibold text-white">CL</span>
+            <span id="tickerOilPrice" class="text-slate-400 font-medium">Quote unavailable</span>
+            <span id="tickerOilChange" class="text-slate-500 font-semibold">—</span>
           </button>
         </div>
       </div>
@@ -164,6 +164,9 @@
             <button type="button" data-market-category="crypto" aria-pressed="false" onclick="switchWatchlistTab('crypto')" class="market-nav-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
               <i data-lucide="bitcoin" class="w-3.5 h-3.5 text-purple-400"></i> Cryptocurrencies
             </button>
+            <a id="sidebarMarketExplorerLink" href="markets.html?market=stocks" class="ml-2 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-400 hover:text-white">
+              Open full Market Explorer <i data-lucide="arrow-up-right" class="h-3 w-3"></i>
+            </a>
           </div>
         </div>
 
@@ -263,7 +266,7 @@
               </div>
               <p class="text-xs sm:text-sm text-slate-300">One account. Endless opportunities.</p>
               <div class="pt-1">
-                <a href="#popular-markets" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-xs font-semibold text-white shadow-lg shadow-sky-500/25 transition">
+                <a href="markets.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-xs font-semibold text-white shadow-lg shadow-sky-500/25 transition">
                   Explore Markets <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </a>
               </div>
@@ -271,7 +274,7 @@
 
             <!-- Decorative Bull + Oil + Bitcoin Graphics -->
             <div class="hidden md:flex items-end gap-3 absolute right-6 bottom-4 pointer-events-none select-none">
-              <div class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-sky-400/30 text-sky-300 text-xs font-bold">OIL $72.41</div>
+              <div class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-sky-400/30 text-sky-300 text-xs font-bold">OIL <span id="dashboardHeroOilPrice">Quote unavailable</span></div>
               <div class="px-3.5 py-2 rounded-xl bg-blue-600/20 border border-sky-400/40 text-white text-xs font-extrabold shadow-lg">BULLISH TREND</div>
               <div class="w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white font-black text-xl shadow-xl shadow-orange-500/30 border border-amber-200/40">
                 ₿
@@ -311,7 +314,7 @@
               </div>
 
               <div class="pt-3 mt-2 border-t border-slate-800/80">
-                <a href="#popular-markets" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300">
+                <a id="watchlistExplorerLink" href="markets.html?market=stocks" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300">
                   View All Stocks <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </a>
               </div>
@@ -327,11 +330,11 @@
                     <div>
                       <div class="flex items-center gap-2">
                         <span id="chartSymbol" class="text-sm font-bold text-white">BTC/USDT</span>
-                        <span id="chartChange" class="text-xs font-semibold text-emerald-400">+2.54%</span>
+                        <span id="chartChange" class="text-xs font-semibold text-slate-500">—</span>
                       </div>
                       <div id="chartName" class="text-[11px] text-slate-400">Bitcoin</div>
                     </div>
-                    <div id="chartPrice" class="text-base sm:text-lg font-extrabold text-white ml-2">$68,452.32</div>
+                    <div id="chartPrice" class="text-base sm:text-lg font-extrabold text-slate-400 ml-2">Quote unavailable</div>
                   </div>
                   <button onclick="openTradeModal(currentSymbol, 'Buy')" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-semibold transition">
                     Trade
@@ -348,77 +351,21 @@
                     <button onclick="setTimeframe(this)" class="tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white">4h</button>
                     <button onclick="setTimeframe(this)" class="tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white">1D</button>
                   </div>
-                  <button onclick="openToast('Technical indicators: MA(20), RSI(14), Volume')" class="hidden sm:flex items-center gap-1 text-slate-400 hover:text-white">
-                    <i data-lucide="activity" class="w-3.5 h-3.5"></i> Indicators
-                  </button>
+                  <span class="hidden sm:flex items-center gap-1 text-slate-500">
+                    <i data-lucide="activity" class="w-3.5 h-3.5"></i> TradingView indicators
+                  </span>
                 </div>
 
-                <!-- Chart Canvas Area -->
-                <div class="grid grid-cols-12 gap-1 bg-[#060c1b] border border-slate-800/80 rounded-xl p-2.5 h-56">
-                  <!-- Left Drawing Tools -->
-                  <div class="col-span-1 flex flex-col items-center justify-between py-1 text-slate-500 border-r border-slate-800/60 pr-1">
-                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-sky-400"></i>
-                    <i data-lucide="trending-up" class="w-3.5 h-3.5 hover:text-slate-300 cursor-pointer"></i>
-                    <i data-lucide="minus" class="w-3.5 h-3.5 hover:text-slate-300 cursor-pointer"></i>
-                    <i data-lucide="square" class="w-3.5 h-3.5 hover:text-slate-300 cursor-pointer"></i>
-                    <i data-lucide="type" class="w-3.5 h-3.5 hover:text-slate-300 cursor-pointer"></i>
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5 hover:text-rose-400 cursor-pointer"></i>
-                  </div>
-
-                  <!-- Main Chart SVG -->
-                  <div class="col-span-11 relative pl-1">
-                    <svg id="mainAreaChart" viewBox="0 0 420 185" class="w-full h-full">
-                      <defs>
-                        <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stop-color="#10b981" stop-opacity="0.32" />
-                          <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
-                        </linearGradient>
-                      </defs>
-                      <!-- Horizontal price grid -->
-                      <line x1="0" y1="25" x2="375" y2="25" stroke="#162440" stroke-dasharray="2,2" />
-                      <line x1="0" y1="60" x2="375" y2="60" stroke="#162440" stroke-dasharray="2,2" />
-                      <line x1="0" y1="95" x2="375" y2="95" stroke="#162440" stroke-dasharray="2,2" />
-                      <line x1="0" y1="130" x2="375" y2="130" stroke="#162440" stroke-dasharray="2,2" />
-
-                      <!-- Y-Axis Labels -->
-                      <text x="380" y="28" fill="#64748b" font-size="8">72,000.00</text>
-                      <text x="380" y="63" fill="#64748b" font-size="8">70,000.00</text>
-                      <rect x="377" y="76" width="42" height="13" rx="2" fill="#10b981" />
-                      <text x="380" y="85" fill="#060b19" font-size="7.5" font-weight="bold">68,452.32</text>
-                      <text x="380" y="108" fill="#64748b" font-size="8">66,000.00</text>
-                      <text x="380" y="133" fill="#64748b" font-size="8">64,000.00</text>
-                      <text x="380" y="156" fill="#64748b" font-size="8">62,000.00</text>
-
-                      <!-- Area + Line -->
-                      <path id="chartAreaPath" d="M0 148 L35 142 L70 120 L105 128 L140 105 L175 112 L210 78 L245 64 L280 86 L315 58 L350 74 L375 82 L375 162 L0 162 Z" fill="url(#areaFill)" />
-                      <path id="chartLinePath" d="M0 148 L35 142 L70 120 L105 128 L140 105 L175 112 L210 78 L245 64 L280 86 L315 58 L350 74 L375 82" fill="none" stroke="#10b981" stroke-width="2" />
-
-                      <!-- Volume bars at bottom -->
-                      <g id="mainVolBars" opacity="0.55"></g>
-
-                      <!-- X-Axis Time Labels -->
-                      <text x="10" y="178" fill="#64748b" font-size="8">12:00</text>
-                      <text x="58" y="178" fill="#64748b" font-size="8">18:00</text>
-                      <text x="108" y="178" fill="#64748b" font-size="8">27</text>
-                      <text x="155" y="178" fill="#64748b" font-size="8">06:00</text>
-                      <text x="205" y="178" fill="#64748b" font-size="8">12:00</text>
-                      <text x="255" y="178" fill="#64748b" font-size="8">18:00</text>
-                      <text x="305" y="178" fill="#64748b" font-size="8">28</text>
-                      <text x="348" y="178" fill="#64748b" font-size="8">06:00</text>
-                    </svg>
-                  </div>
+                <div id="dashboardTradingViewChart" class="h-56 overflow-hidden rounded-xl border border-slate-800/80 bg-[#060c1b]">
+                  <div class="flex h-full items-center justify-center px-6 text-center text-xs text-slate-500">A supported TradingView chart will load when a symbol is selected.</div>
                 </div>
               </div>
 
               <!-- OHLC Footer Strip -->
               <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] text-slate-400">
                 <div class="flex items-center gap-2">
-                  <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 font-bold text-[10px]">17</span>
-                  <span>O: <strong class="text-slate-200">68,120.45</strong></span>
-                  <span>H: <strong class="text-slate-200">68,780.12</strong></span>
-                  <span>L: <strong class="text-slate-200">67,980.33</strong></span>
-                  <span>C: <strong class="text-emerald-400">68,452.32</strong></span>
-                  <span class="text-emerald-400">+332.17 (+0.49%)</span>
+                  <span id="dashboardQuoteSource" class="text-slate-500">No provider quote loaded</span>
+                  <span id="dashboardQuoteTime" class="text-slate-500">Timestamp unavailable</span>
                 </div>
               </div>
             </section>
@@ -434,17 +381,17 @@
             <div class="flex items-start justify-between">
               <div>
                 <div class="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
-                  <span>Total Balance</span>
+                  <span>Demo Wallet Value</span>
                   <button onclick="toggleBalanceMask()" class="text-slate-400 hover:text-white" title="Toggle balance visibility">
                     <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
                 <div class="flex items-baseline gap-2 mt-1">
-                  <span id="totalBalanceDisplay" class="text-2xl font-extrabold text-white">$1,245.67</span>
+                  <span id="totalBalanceDisplay" class="text-2xl font-extrabold text-white">—</span>
                   <span class="text-xs font-semibold text-slate-300">USD</span>
                 </div>
               </div>
-              <span class="text-xs font-semibold text-emerald-400">+112.45% (24h)</span>
+              <span class="text-xs text-slate-500">Local preview balances · not account data</span>
             </div>
 
             <!-- Action Buttons -->
@@ -480,7 +427,7 @@
                 </div>
                 <div class="text-right">
                   <div id="btcQtyDisplay" class="font-semibold text-slate-200">0.0124</div>
-                  <div id="btcUsdDisplay" class="text-[11px] text-slate-400">$847.32</div>
+                  <div id="btcUsdDisplay" class="text-[11px] text-slate-400">—</div>
                 </div>
               </div>
 
@@ -491,7 +438,7 @@
                 </div>
                 <div class="text-right">
                   <div id="ethQtyDisplay" class="font-semibold text-slate-200">0.2487</div>
-                  <div id="ethUsdDisplay" class="text-[11px] text-slate-400">$865.20</div>
+                  <div id="ethUsdDisplay" class="text-[11px] text-slate-400">—</div>
                 </div>
               </div>
             </div>
@@ -513,33 +460,7 @@
                   <span class="text-white">Top Gainers</span>
                   <span class="text-slate-500">24h</span>
                 </div>
-                <div class="space-y-1.5 text-xs">
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">NVDA</span>
-                    <span class="text-slate-300">$875.21</span>
-                    <span class="text-emerald-400 font-semibold">+4.82%</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">AMD</span>
-                    <span class="text-slate-300">$420.17</span>
-                    <span class="text-emerald-400 font-semibold">+3.76%</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">META</span>
-                    <span class="text-slate-300">$604.32</span>
-                    <span class="text-emerald-400 font-semibold">+3.21%</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">NFLX</span>
-                    <span class="text-slate-300">$587.12</span>
-                    <span class="text-emerald-400 font-semibold">+2.96%</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">DIS</span>
-                    <span class="text-slate-300">$112.45</span>
-                    <span class="text-emerald-400 font-semibold">+2.64%</span>
-                  </div>
-                </div>
+                <div id="dashboardTopGainers" class="space-y-1.5 text-xs text-slate-500">Provider data unavailable</div>
               </div>
 
               <div class="pt-2 border-t border-slate-800/80">
@@ -547,33 +468,7 @@
                   <span class="text-white">Top Losers</span>
                   <span class="text-slate-500">24h</span>
                 </div>
-                <div class="space-y-1.5 text-xs">
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">PLTR</span>
-                    <span class="text-slate-300">$24.83</span>
-                    <span class="text-rose-400 font-semibold">-3.45%</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">INTC</span>
-                    <span class="text-slate-300">$32.17</span>
-                    <span class="text-rose-400 font-semibold">-2.87%</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">BABA</span>
-                    <span class="text-slate-300">$72.45</span>
-                    <span class="text-rose-400 font-semibold">-2.41%</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">UBER</span>
-                    <span class="text-slate-300">$68.32</span>
-                    <span class="text-rose-400 font-semibold">-2.12%</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-200">PYPL</span>
-                    <span class="text-slate-300">$78.21</span>
-                    <span class="text-rose-400 font-semibold">-1.98%</span>
-                  </div>
-                </div>
+                <div id="dashboardTopLosers" class="space-y-1.5 text-xs text-slate-500">Provider data unavailable</div>
               </div>
             </section>
 
@@ -650,15 +545,16 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-3">
             <h2 class="text-sm font-bold text-white">Popular Markets</h2>
+            <span id="dashboardMarketStatus" class="max-w-[260px] truncate text-[10px] text-slate-500">Connecting to market-data providers…</span>
             <div class="flex items-center gap-1 text-xs">
               <button onclick="filterPopular('stocks', this)" class="pop-tab px-2.5 py-1 rounded-md bg-slate-800 text-sky-400 font-semibold">Stocks</button>
               <button onclick="filterPopular('commodities', this)" class="pop-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-white">Commodities</button>
               <button onclick="filterPopular('crypto', this)" class="pop-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-white">Crypto</button>
             </div>
           </div>
-          <button onclick="filterPopular('all', this)" class="text-xs font-semibold text-sky-400 hover:text-sky-300 inline-flex items-center gap-1">
+          <a href="markets.html" class="text-xs font-semibold text-sky-400 hover:text-sky-300 inline-flex items-center gap-1">
             View All Markets <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          </button>
+          </a>
         </div>
 
         <div id="popularMarketsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
@@ -763,20 +659,30 @@
 
   <script>
     const STORAGE_KEY = 'nexus_dashboard_state_v1';
+    const MARKET_REFRESH_INTERVAL_MS = 120_000;
 
     const assets = [
-      { symbol: 'AAPL', name: 'Apple Inc.', category: 'stocks', price: 175.50, priceStr: '$175.50', change: '+1.21%', positive: true, badge: '', badgeBg: 'bg-slate-700 text-white' },
-      { symbol: 'MSFT', name: 'Microsoft Corp.', category: 'stocks', price: 420.17, priceStr: '$420.17', change: '+0.72%', positive: true, badge: 'M', badgeBg: 'bg-blue-600 text-white' },
-      { symbol: 'TSLA', name: 'Tesla Inc.', category: 'stocks', price: 248.30, priceStr: '$248.30', change: '-0.45%', positive: false, badge: 'T', badgeBg: 'bg-rose-600 text-white' },
-      { symbol: 'GOOGL', name: 'Alphabet Inc.', category: 'stocks', price: 162.48, priceStr: '$162.48', change: '+1.34%', positive: true, badge: 'G', badgeBg: 'bg-emerald-600 text-white' },
-      { symbol: 'AMZN', name: 'Amazon.com Inc.', category: 'stocks', price: 189.32, priceStr: '$189.32', change: '+0.96%', positive: true, badge: 'a', badgeBg: 'bg-amber-600 text-white' },
-      { symbol: 'NVDA', name: 'NVIDIA Corp.', category: 'stocks', price: 875.21, priceStr: '$875.21', change: '+2.68%', positive: true, badge: 'N', badgeBg: 'bg-lime-600 text-white' },
-      { symbol: 'NFLX', name: 'Netflix Inc.', category: 'stocks', price: 587.12, priceStr: '$587.12', change: '+1.11%', positive: true, badge: 'N', badgeBg: 'bg-red-600 text-white' },
-      { symbol: 'GOLD', name: 'Gold / US Dollar', category: 'commodities', price: 2955.10, priceStr: '$2,955.10', change: '-0.32%', positive: false, badge: 'Au', badgeBg: 'bg-amber-400 text-slate-950' },
-      { symbol: 'OIL', name: 'Crude Oil', category: 'commodities', price: 72.41, priceStr: '$72.41', change: '+0.68%', positive: true, badge: '💧', badgeBg: 'bg-sky-500 text-white' },
-      { symbol: 'BTC/USDT', name: 'Bitcoin', category: 'crypto', price: 68452.32, priceStr: '$68,452.32', change: '+2.54%', positive: true, badge: '₿', badgeBg: 'bg-amber-500 text-slate-950' },
-      { symbol: 'ETH/USDT', name: 'Ethereum', category: 'crypto', price: 3482.17, priceStr: '$3,482.17', change: '+1.82%', positive: true, badge: 'Ξ', badgeBg: 'bg-indigo-500 text-white' }
+      { symbol: 'AAPL', name: 'Apple Inc.', category: 'stocks', chartSymbol: 'NASDAQ:AAPL', badge: 'A', badgeBg: 'bg-slate-700 text-white' },
+      { symbol: 'MSFT', name: 'Microsoft Corp.', category: 'stocks', chartSymbol: 'NASDAQ:MSFT', badge: 'M', badgeBg: 'bg-blue-600 text-white' },
+      { symbol: 'TSLA', name: 'Tesla Inc.', category: 'stocks', chartSymbol: 'NASDAQ:TSLA', badge: 'T', badgeBg: 'bg-rose-600 text-white' },
+      { symbol: 'GOOGL', name: 'Alphabet Inc.', category: 'stocks', chartSymbol: 'NASDAQ:GOOGL', badge: 'G', badgeBg: 'bg-emerald-600 text-white' },
+      { symbol: 'AMZN', name: 'Amazon.com Inc.', category: 'stocks', chartSymbol: 'NASDAQ:AMZN', badge: 'a', badgeBg: 'bg-amber-600 text-white' },
+      { symbol: 'NVDA', name: 'NVIDIA Corp.', category: 'stocks', chartSymbol: 'NASDAQ:NVDA', badge: 'N', badgeBg: 'bg-lime-600 text-white' },
+      { symbol: 'NFLX', name: 'Netflix Inc.', category: 'stocks', chartSymbol: 'NASDAQ:NFLX', badge: 'N', badgeBg: 'bg-red-600 text-white' },
+      { symbol: 'XAUUSD', name: 'Gold', category: 'commodities', chartSymbol: 'TVC:GOLD', badge: 'Au', badgeBg: 'bg-amber-400 text-slate-950' },
+      { symbol: 'CL', name: 'Crude Oil (WTI)', category: 'commodities', chartSymbol: 'TVC:USOIL', badge: 'O', badgeBg: 'bg-sky-500 text-white' },
+      { symbol: 'BTC/USDT', name: 'Bitcoin', category: 'crypto', coinId: 'bitcoin', chartSymbol: 'BINANCE:BTCUSDT', badge: '₿', badgeBg: 'bg-amber-500 text-slate-950' },
+      { symbol: 'ETH/USDT', name: 'Ethereum', category: 'crypto', coinId: 'ethereum', chartSymbol: 'BINANCE:ETHUSDT', badge: 'Ξ', badgeBg: 'bg-indigo-500 text-white' }
     ];
+    assets.forEach(asset => {
+      asset.price = null;
+      asset.priceStr = 'Quote unavailable';
+      asset.change = null;
+      asset.positive = null;
+      asset.source = null;
+      asset.delay = null;
+      asset.lastUpdatedAt = null;
+    });
 
     const defaultState = {
       usdt: 842.50,
@@ -808,6 +714,147 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
+    function formatMarketPrice(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return 'Quote unavailable';
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2 }).format(value);
+    }
+
+    function formatMarketChange(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+      return `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
+    }
+
+    async function refreshDashboardMarketData() {
+      const failures = [];
+      const categories = [
+        { market: 'stocks', symbols: assets.filter(asset => asset.category === 'stocks').map(asset => asset.symbol) },
+        { market: 'commodities', symbols: assets.filter(asset => asset.category === 'commodities').map(asset => asset.symbol) },
+        { market: 'crypto', symbols: [] }
+      ];
+
+      for (const category of categories) {
+        try {
+          const endpoint = category.market === 'crypto'
+            ? '/api/markets/crypto?page=1&per_page=100&currency=usd'
+            : `/api/markets/${category.market}?symbols=${encodeURIComponent(category.symbols.join(','))}`;
+          const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || 'Provider request failed');
+          const quotes = payload.data || [];
+          for (const asset of assets.filter(item => item.category === category.market)) {
+            const quote = category.market === 'crypto'
+              ? quotes.find(item => item.id === asset.coinId)
+              : quotes.find(item => item.symbol.toUpperCase() === asset.symbol.toUpperCase());
+            asset.price = typeof quote?.price === 'number' ? quote.price : null;
+            asset.priceStr = formatMarketPrice(asset.price);
+            asset.change = typeof quote?.change24h === 'number' ? quote.change24h : null;
+            asset.positive = typeof asset.change === 'number' ? asset.change >= 0 : null;
+            asset.source = quote?.source || payload.source || null;
+            asset.delay = quote?.delay || null;
+            asset.cacheState = payload.stale ? 'stale cache' : payload.cached ? 'cached' : 'provider update';
+            asset.lastUpdatedAt = quote?.lastUpdatedAt || payload.updatedAt || null;
+            asset.marketStatus = quote?.marketStatus || 'unavailable';
+            asset.dataStatus = quote?.dataStatus || (quote ? 'provider-reported' : 'unavailable');
+          }
+          if (category.market === 'crypto') {
+            const bitcoin = assets.find(asset => asset.coinId === 'bitcoin');
+            const ethereum = assets.find(asset => asset.coinId === 'ethereum');
+            document.getElementById('tickerBTCPrice').textContent = bitcoin?.priceStr || 'Quote unavailable';
+            document.getElementById('tickerBTCChange').textContent = formatMarketChange(bitcoin?.change);
+            document.getElementById('tickerETHPrice').textContent = ethereum?.priceStr || 'Quote unavailable';
+            document.getElementById('tickerETHChange').textContent = formatMarketChange(ethereum?.change);
+          }
+          if (category.market === 'commodities') {
+            const gold = assets.find(asset => asset.symbol === 'XAUUSD');
+            const oil = assets.find(asset => asset.symbol === 'CL');
+            document.getElementById('tickerGoldPrice').textContent = gold?.priceStr || 'Quote unavailable';
+            document.getElementById('tickerGoldChange').textContent = formatMarketChange(gold?.change);
+            document.getElementById('tickerOilPrice').textContent = oil?.priceStr || 'Quote unavailable';
+            document.getElementById('tickerOilChange').textContent = formatMarketChange(oil?.change);
+          }
+        } catch (error) {
+          failures.push(`${category.market}: ${error.message}`);
+          assets.filter(asset => asset.category === category.market).forEach(asset => {
+            asset.price = null;
+            asset.priceStr = 'Quote unavailable';
+            asset.change = null;
+            asset.positive = null;
+            asset.source = null;
+            asset.delay = null;
+            asset.cacheState = null;
+            asset.lastUpdatedAt = null;
+          });
+        }
+      }
+
+      const sourceLabels = [...new Set(assets.filter(asset => asset.source).map(asset => [
+        asset.source,
+        asset.cacheState,
+        asset.delay
+      ].filter(Boolean).join(' · ')))];
+      document.getElementById('dashboardMarketStatus').textContent = failures.length
+        ? `${sourceLabels.length ? 'Partial provider data' : 'Market data unavailable'}${sourceLabels.length ? ` · ${sourceLabels.join(', ')}` : ''} · ${failures.join('; ')} · retrying every 2 minutes`
+        : `${sourceLabels.join(', ')} · provider quote timestamps shown below · auto-refresh every 2 minutes`;
+      const oil = assets.find(asset => asset.symbol === 'CL');
+      document.getElementById('dashboardHeroOilPrice').textContent = oil?.priceStr || 'Quote unavailable';
+      renderBalances();
+      renderWatchlist();
+      renderPopularMarkets();
+      renderMarketMovers();
+      selectSymbol(currentSymbol);
+    }
+
+    let currentChartInterval = '60';
+    let dashboardChartLoadToken = 0;
+
+    function loadDashboardChart(symbol) {
+      const item = assets.find(asset => asset.symbol === symbol);
+      const container = document.getElementById('dashboardTradingViewChart');
+      const chartSymbol = item?.chartSymbol;
+      const token = ++dashboardChartLoadToken;
+      if (!chartSymbol) {
+        container.innerHTML = '<div class="flex h-full items-center justify-center px-6 text-center text-xs text-slate-500">No TradingView symbol is configured for this asset.</div>';
+        return;
+      }
+      const mountWidget = () => {
+        if (token !== dashboardChartLoadToken || !window.TradingView) return;
+        container.innerHTML = '<div id="dashboardTradingViewWidget" class="h-full"></div>';
+        new window.TradingView.widget({
+          autosize: true,
+          symbol: chartSymbol,
+          interval: currentChartInterval,
+          timezone: 'Etc/UTC',
+          theme: 'dark',
+          style: '1',
+          locale: 'en',
+          enable_publishing: false,
+          allow_symbol_change: false,
+          hide_side_toolbar: false,
+          support_host: 'https://www.tradingview.com',
+          container_id: 'dashboardTradingViewWidget'
+        });
+      };
+      if (window.TradingView) {
+        mountWidget();
+        return;
+      }
+      const existing = document.querySelector('script[data-dashboard-tradingview]');
+      if (existing) {
+        existing.addEventListener('load', mountWidget, { once: true });
+        return;
+      }
+      container.innerHTML = '<div class="flex h-full items-center justify-center px-6 text-center text-xs text-slate-500">Loading TradingView chart…</div>';
+      const script = document.createElement('script');
+      script.src = 'https://s3.tradingview.com/tv.js';
+      script.async = true;
+      script.dataset.dashboardTradingview = 'true';
+      script.onload = mountWidget;
+      script.onerror = () => {
+        if (token === dashboardChartLoadToken) container.innerHTML = '<div class="flex h-full items-center justify-center px-6 text-center text-xs text-slate-500">TradingView chart is unavailable.</div>';
+      };
+      document.head.append(script);
+    }
+
     function hydrateUserProfile() {
       try {
         const session = JSON.parse(localStorage.getItem('nexus_auth_session') || 'null');
@@ -821,9 +868,12 @@
     }
 
     function renderBalances() {
-      const btcUsd = state.btc * 68452.32;
-      const ethUsd = state.eth * 3482.17;
-      const total = state.usdt + btcUsd + ethUsd;
+      const btcPrice = assets.find(asset => asset.coinId === 'bitcoin')?.price;
+      const ethPrice = assets.find(asset => asset.coinId === 'ethereum')?.price;
+      const quotesAvailable = typeof btcPrice === 'number' && typeof ethPrice === 'number';
+      const btcUsd = quotesAvailable ? state.btc * btcPrice : null;
+      const ethUsd = quotesAvailable ? state.eth * ethPrice : null;
+      const total = quotesAvailable ? state.usdt + btcUsd + ethUsd : null;
 
       if (state.masked) {
         document.getElementById('totalBalanceDisplay').textContent = '••••••';
@@ -833,16 +883,34 @@
         document.getElementById('ethQtyDisplay').textContent = '••••';
         document.getElementById('ethUsdDisplay').textContent = '$••••';
       } else {
-        document.getElementById('totalBalanceDisplay').textContent = `$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('totalBalanceDisplay').textContent = total === null ? 'Quote unavailable' : `$${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         document.getElementById('usdtBalanceDisplay').textContent = state.usdt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         document.getElementById('btcQtyDisplay').textContent = state.btc.toFixed(4);
-        document.getElementById('btcUsdDisplay').textContent = `$${btcUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('btcUsdDisplay').textContent = btcUsd === null ? '$—' : `$${btcUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         document.getElementById('ethQtyDisplay').textContent = state.eth.toFixed(4);
-        document.getElementById('ethUsdDisplay').textContent = `$${ethUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('ethUsdDisplay').textContent = ethUsd === null ? '$—' : `$${ethUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       }
       document.getElementById('modalUsdtAvailable').textContent = `${state.usdt.toFixed(2)} USDT`;
       document.getElementById('openPositionsCount').textContent = state.positions.length;
       document.getElementById('pendingOrdersCount').textContent = state.orders.filter(o => o.status === 'Pending').length;
+    }
+
+    function renderMarketMovers() {
+      const quotes = assets.filter(asset => typeof asset.price === 'number' && typeof asset.change === 'number');
+      const renderRows = (targetId, movers, positive) => {
+        const target = document.getElementById(targetId);
+        target.innerHTML = movers.length
+          ? movers.map(asset => `
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-semibold text-slate-200">${asset.symbol}</span>
+              <span class="text-slate-300">${asset.priceStr}</span>
+              <span class="${positive ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${formatMarketChange(asset.change)}</span>
+            </div>
+          `).join('')
+          : '<div class="text-slate-500">Provider data unavailable</div>';
+      };
+      renderRows('dashboardTopGainers', quotes.filter(asset => asset.change > 0).sort((a, b) => b.change - a.change).slice(0, 5), true);
+      renderRows('dashboardTopLosers', quotes.filter(asset => asset.change < 0).sort((a, b) => a.change - b.change).slice(0, 5), false);
     }
 
     function toggleBalanceMask() {
@@ -869,13 +937,19 @@
             </div>
           </div>
           <div class="col-span-4 text-right text-xs font-semibold text-slate-200">${item.priceStr}</div>
-          <div class="col-span-3 text-right text-[11px] font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}">${item.change}</div>
+          <div class="col-span-3 text-right text-[11px] font-semibold ${item.positive === null ? 'text-slate-500' : item.positive ? 'text-emerald-400' : 'text-rose-400'}">${formatMarketChange(item.change)}</div>
         </div>
       `).join('');
     }
 
     function switchWatchlistTab(cat) {
       currentWatchlistCat = cat;
+      const marketUrl = `markets.html?market=${encodeURIComponent(cat)}`;
+      const marketLabel = { stocks: 'Stocks', commodities: 'Commodities', crypto: 'Crypto' }[cat] || 'Markets';
+      document.getElementById('watchlistExplorerLink').href = marketUrl;
+      document.getElementById('watchlistExplorerLink').innerHTML = `View All ${marketLabel} <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>`;
+      document.getElementById('sidebarMarketExplorerLink').href = marketUrl;
+      if (window.lucide) lucide.createIcons();
       document.querySelectorAll('.market-nav-item').forEach(btn => {
         const isActive = btn.dataset.marketCategory === cat;
         btn.classList.toggle('bg-sky-500/15', isActive);
@@ -911,7 +985,7 @@
 
     function renderPopularMarkets() {
       const popularSymbols = currentPopularCat === 'stocks'
-        ? ['AAPL', 'TSLA', 'GOLD', 'BTC/USDT', 'ETH/USDT', 'OIL']
+        ? ['AAPL', 'TSLA', 'XAUUSD', 'BTC/USDT', 'ETH/USDT', 'CL']
         : assets.filter(a => currentPopularCat === 'all' || a.category === currentPopularCat).slice(0, 6).map(a => a.symbol);
 
       const items = popularSymbols.map(sym => assets.find(a => a.symbol === sym)).filter(Boolean);
@@ -929,8 +1003,8 @@
           </div>
 
           <div>
-            <div class="text-sm font-extrabold text-white">${item.priceStr}</div>
-            <div class="text-[11px] font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}">${item.change}</div>
+            <div class="text-sm font-extrabold ${typeof item.price === 'number' ? 'text-white' : 'text-slate-400'}">${item.priceStr}</div>
+            <div class="text-[11px] font-semibold ${item.positive === null ? 'text-slate-500' : item.positive ? 'text-emerald-400' : 'text-rose-400'}">${formatMarketChange(item.change)}</div>
           </div>
 
           <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -960,12 +1034,16 @@
       document.getElementById('chartName').textContent = item.name;
       document.getElementById('chartPrice').textContent = item.priceStr;
       const chg = document.getElementById('chartChange');
-      chg.textContent = item.change;
-      chg.className = `text-xs font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}`;
+      chg.textContent = formatMarketChange(item.change);
+      chg.className = `text-xs font-semibold ${item.positive === null ? 'text-slate-500' : item.positive ? 'text-emerald-400' : 'text-rose-400'}`;
       const badge = document.getElementById('chartBadge');
       badge.textContent = item.badge;
       badge.className = `w-8 h-8 rounded-full ${item.badgeBg} font-extrabold text-sm flex items-center justify-center`;
-      renderVolumeBars(item.positive);
+      document.getElementById('dashboardQuoteSource').textContent = item.source
+        ? `${item.source}${item.delay ? ` · ${item.delay}` : ''}${item.cacheState ? ` · ${item.cacheState}` : ''}`
+        : 'Provider quote unavailable';
+      document.getElementById('dashboardQuoteTime').textContent = item.lastUpdatedAt ? new Date(item.lastUpdatedAt).toLocaleString() : 'Timestamp unavailable';
+      loadDashboardChart(item.symbol);
     }
 
     function setTimeframe(btn) {
@@ -973,27 +1051,20 @@
         el.className = 'tf-chip px-2 py-0.5 rounded hover:bg-slate-800 hover:text-white';
       });
       btn.className = 'tf-chip px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 font-semibold';
-      renderVolumeBars(true);
-    }
-
-    function renderVolumeBars(biasUp = true) {
-      const container = document.getElementById('mainVolBars');
-      let bars = '';
-      for (let i = 0; i < 42; i++) {
-        const x = 6 + i * 8.6;
-        const h = Math.floor(Math.random() * 20) + 5;
-        const isGreen = Math.random() > (biasUp ? 0.35 : 0.65);
-        bars += `<rect x="${x}" y="${162 - h}" width="4.5" height="${h}" fill="${isGreen ? '#10b981' : '#ef4444'}" rx="1" />`;
-      }
-      container.innerHTML = bars;
+      currentChartInterval = ({ '1m': '1', '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1D': 'D' })[btn.textContent.trim()] || '60';
+      loadDashboardChart(currentSymbol);
     }
 
     function openTradeModal(symbol, side) {
       currentSymbol = symbol;
       setTradeSide(side);
       const item = assets.find(a => a.symbol === symbol) || assets[0];
+      if (typeof item.price !== 'number' || !Number.isFinite(item.price)) {
+        openToast(`No verified ${item.name} quote is available; trading is disabled.`);
+        return;
+      }
       document.getElementById('tradeModalTitle').textContent = `${side} ${item.symbol}`;
-      document.getElementById('tradeModalSubtitle').textContent = `${item.name} • Market Price ${item.priceStr}`;
+      document.getElementById('tradeModalSubtitle').textContent = `${item.name} • ${item.source || 'Provider'} quote ${item.priceStr}. Demo workflow only; no exchange order is placed.`;
       document.getElementById('tradeModal').classList.remove('hidden');
     }
 
@@ -1021,6 +1092,11 @@
       }
 
       const item = assets.find(a => a.symbol === currentSymbol) || assets[0];
+      if (typeof item.price !== 'number' || !Number.isFinite(item.price)) {
+        closeTradeModal();
+        openToast('No verified market quote is available; order was not recorded.');
+        return;
+      }
       if (currentTradeSide === 'Buy') {
         state.usdt = Number((state.usdt - amount).toFixed(2));
       } else {
@@ -1033,7 +1109,7 @@
         side: currentTradeSide,
         amountUsd: amount,
         price: item.priceStr,
-        status: 'Filled',
+        status: 'Demo',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 
@@ -1043,7 +1119,7 @@
       renderBalances();
       renderPositionsTable();
       closeTradeModal();
-      openToast(`${currentTradeSide} order filled for ${item.symbol} ($${amount.toFixed(2)}).`);
+      openToast(`Demo order recorded for ${item.symbol}; it was not sent to an exchange.`);
     }
 
     function openFinanceModal(mode) {
@@ -1149,13 +1225,16 @@
 
     document.getElementById('globalSearch').addEventListener('input', renderWatchlist);
 
+    const requestedMarket = new URLSearchParams(location.search).get('market');
+    if (['stocks', 'commodities', 'crypto'].includes(requestedMarket)) switchWatchlistTab(requestedMarket);
     hydrateUserProfile();
     renderBalances();
     renderWatchlist();
     renderPopularMarkets();
-    renderVolumeBars(true);
     renderPositionsTable();
-    lucide.createIcons();
+    refreshDashboardMarketData();
+    window.setInterval(refreshDashboardMarketData, MARKET_REFRESH_INTERVAL_MS);
+    if (window.lucide) lucide.createIcons();
   </script>
 </body>
 </html>

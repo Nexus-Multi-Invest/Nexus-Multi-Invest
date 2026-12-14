@@ -81,10 +81,10 @@
         </a>
 
         <nav class="hidden xl:flex items-center gap-6 text-sm font-medium text-slate-300">
-          <a href="#markets" class="hover:text-sky-400 transition flex items-center gap-1">Markets <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i></a>
-          <a href="#charts" class="hover:text-sky-400 transition flex items-center gap-1">Trade <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i></a>
-          <a href="#charts" class="hover:text-sky-400 transition flex items-center gap-1">Futures <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i></a>
-          <a href="#platform" class="hover:text-sky-400 transition flex items-center gap-1">Education <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i></a>
+          <a href="markets.html" class="hover:text-sky-400 transition flex items-center gap-1">Markets <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i></a>
+          <a href="markets.html#explorer" class="hover:text-sky-400 transition flex items-center gap-1">Trade <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i></a>
+          <a href="markets.html#explorer" class="hover:text-sky-400 transition flex items-center gap-1">Futures <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i></a>
+          <a href="markets.html#strategies" class="hover:text-sky-400 transition flex items-center gap-1">Education <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i></a>
           <a href="#platform" class="hover:text-sky-400 transition">About Us</a>
           <a href="#support" class="hover:text-sky-400 transition">Contact</a>
         </nav>
@@ -127,43 +127,13 @@
         
         <!-- Decorative Financial Bull / Gold / Crypto / Candlestick Illustration Layer -->
         <div class="absolute inset-0 pointer-events-none overflow-hidden">
-          <!-- Glowing Chart Grid & Rising Candles SVG -->
-          <svg class="absolute right-0 bottom-0 w-full h-full opacity-35" viewBox="0 0 800 450" fill="none">
-            <defs>
-              <linearGradient id="bullGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
-                <stop offset="100%" stop-color="#10b981" stop-opacity="0.05"/>
-              </linearGradient>
-            </defs>
-            <!-- Grid lines -->
-            <g stroke="#1e293b" stroke-width="1">
-              <line x1="350" y1="60" x2="780" y2="60"/>
-              <line x1="350" y1="130" x2="780" y2="130"/>
-              <line x1="350" y1="200" x2="780" y2="200"/>
-              <line x1="350" y1="270" x2="780" y2="270"/>
-              <line x1="350" y1="340" x2="780" y2="340"/>
-            </g>
-            <!-- Rising Candlesticks -->
-            <g>
-              <line x1="450" y1="260" x2="450" y2="330" stroke="#ef4444" stroke-width="2"/><rect x="444" y="275" width="12" height="35" fill="#ef4444" rx="2"/>
-              <line x1="485" y1="230" x2="485" y2="300" stroke="#10b981" stroke-width="2"/><rect x="479" y="245" width="12" height="40" fill="#10b981" rx="2"/>
-              <line x1="520" y1="210" x2="520" y2="275" stroke="#10b981" stroke-width="2"/><rect x="514" y="220" width="12" height="42" fill="#10b981" rx="2"/>
-              <line x1="555" y1="190" x2="555" y2="255" stroke="#ef4444" stroke-width="2"/><rect x="549" y="205" width="12" height="30" fill="#ef4444" rx="2"/>
-              <line x1="590" y1="150" x2="590" y2="230" stroke="#10b981" stroke-width="2"/><rect x="584" y="165" width="12" height="50" fill="#10b981" rx="2"/>
-              <line x1="625" y1="120" x2="625" y2="195" stroke="#10b981" stroke-width="2"/><rect x="619" y="135" width="12" height="45" fill="#10b981" rx="2"/>
-              <line x1="660" y1="95" x2="660" y2="165" stroke="#10b981" stroke-width="2"/><rect x="654" y="105" width="12" height="45" fill="#10b981" rx="2"/>
-              <line x1="695" y1="70" x2="695" y2="140" stroke="#10b981" stroke-width="2"/><rect x="689" y="80" width="12" height="48" fill="#10b981" rx="2"/>
-              <line x1="730" y1="45" x2="730" y2="115" stroke="#38bdf8" stroke-width="2"/><rect x="724" y="55" width="12" height="45" fill="#38bdf8" rx="2"/>
-            </g>
-          </svg>
-
           <!-- Floating Asset Badges Visual (Gold, Oil, Bitcoin, Ethereum) -->
           <div class="hidden md:flex items-end gap-3 absolute right-8 bottom-8 opacity-90">
             <div class="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-400/30 backdrop-blur-md text-amber-300 text-xs font-semibold flex items-center gap-2 shadow-lg">
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span> GOLD $2,955
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span> GOLD <span id="heroGoldPrice">Quote unavailable</span>
             </div>
             <div class="px-3.5 py-2 rounded-xl bg-sky-500/10 border border-sky-400/30 backdrop-blur-md text-sky-300 text-xs font-semibold flex items-center gap-2 shadow-lg">
-              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> OIL $72.41
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> OIL <span id="heroOilPrice">Quote unavailable</span>
             </div>
             <div class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white font-extrabold text-2xl shadow-xl shadow-orange-500/30 border-2 border-amber-200/40">
               ₿
@@ -193,7 +163,7 @@
           </h1>
 
           <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-            Trade stocks, commodities and cryptocurrencies — all in one powerful platform. Advanced tools, real-time data and low fees to help you trade smarter, faster and with confidence.
+            Explore global stocks, commodities and cryptocurrencies in a public directory with clearly attributed provider data, interactive charts and practical risk education.
           </p>
 
           <!-- CTA Buttons -->
@@ -201,7 +171,7 @@
             <a href="auth.html?mode=signup" class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-sky-500/25 transition">
               Create Free Account <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </a>
-            <a href="#charts" class="px-6 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition">
+            <a href="markets.html" class="px-6 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition">
               Explore Markets
             </a>
           </div>
@@ -213,7 +183,7 @@
             <div class="p-2 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
               <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
             </div>
-            <span class="text-xs font-medium text-slate-300 leading-tight">Real-Time Charts<br>&amp; Analysis</span>
+            <span class="text-xs font-medium text-slate-300 leading-tight">Interactive Charts<br>&amp; Analysis</span>
           </div>
           <div class="flex items-center gap-2.5">
             <div class="p-2 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
@@ -261,9 +231,9 @@
         </div>
 
         <div class="pt-3 mt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Live Market Feed</span>
-          <a href="auth.html?mode=login" class="text-sky-400 hover:text-sky-300 font-medium flex items-center gap-1">
-            Trade All Assets <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          <span id="marketFeedStatus" class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Connecting to market data providers…</span>
+          <a href="markets.html" class="text-sky-400 hover:text-sky-300 font-medium flex items-center gap-1">
+            Open Market Explorer <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
           </a>
         </div>
       </div>
@@ -278,7 +248,7 @@
         <div>
           <!-- Header & Category Pills -->
           <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
-            <h2 class="text-base font-bold text-white">Market Charts</h2>
+            <h2 class="text-base font-bold text-white">Market Directory Preview</h2>
             <div class="flex items-center gap-1.5">
               <button onclick="selectChartCategory('stocks', this)" class="chart-cat-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-sky-400 border border-slate-700">Stocks</button>
               <button onclick="selectChartCategory('commodities', this)" class="chart-cat-btn px-3 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white">Commodities</button>
@@ -300,45 +270,15 @@
                   </div>
                 </div>
                 <div class="text-right">
-                  <div id="activeChartPrice" class="text-sm font-bold text-white">$175.50</div>
-                  <div id="activeChartChange" class="text-xs font-semibold text-emerald-400">+1.21%</div>
+                  <div id="activeChartPrice" class="text-sm font-bold text-slate-400">Quote unavailable</div>
+                  <div id="activeChartChange" class="text-xs font-semibold text-slate-500">—</div>
                 </div>
               </div>
 
-              <!-- Timeframe Selector -->
-              <div class="flex items-center gap-1 my-3">
-                <button class="tf-btn px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-500/20 text-sky-400">1D</button>
-                <button class="tf-btn px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-white">1W</button>
-                <button class="tf-btn px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-white">1M</button>
-                <button class="tf-btn px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-white">3M</button>
-                <button class="tf-btn px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-white">1Y</button>
-                <button class="tf-btn px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-white">ALL</button>
-              </div>
-
-              <!-- Candlestick + Volume SVG Chart -->
-              <div class="relative h-44 w-full">
-                <svg id="candlestickSvg" viewBox="0 0 320 150" class="w-full h-full overflow-visible">
-                  <!-- Horizontal Grid -->
-                  <line x1="0" y1="20" x2="280" y2="20" stroke="#1e293b" stroke-dasharray="2,2" />
-                  <line x1="0" y1="60" x2="280" y2="60" stroke="#1e293b" stroke-dasharray="2,2" />
-                  <line x1="0" y1="100" x2="280" y2="100" stroke="#1e293b" stroke-dasharray="2,2" />
-                  <text x="285" y="24" fill="#64748b" font-size="8">180.00</text>
-                  <text x="285" y="64" fill="#64748b" font-size="8">175.00</text>
-                  <text x="285" y="104" fill="#64748b" font-size="8">170.00</text>
-                  <text x="285" y="135" fill="#64748b" font-size="8">165.00</text>
-
-                  <!-- Candles -->
-                  <g id="candlesGroup"></g>
-                  <!-- Volume Bars -->
-                  <g id="volumeGroup" opacity="0.5"></g>
-
-                  <!-- X-Axis Time Labels -->
-                  <text x="5" y="148" fill="#64748b" font-size="8">09:30</text>
-                  <text x="68" y="148" fill="#64748b" font-size="8">11:00</text>
-                  <text x="132" y="148" fill="#64748b" font-size="8">12:30</text>
-                  <text x="196" y="148" fill="#64748b" font-size="8">14:00</text>
-                  <text x="255" y="148" fill="#64748b" font-size="8">16:00</text>
-                </svg>
+              <div class="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-lg border border-slate-800/80 bg-[#060b19] px-5 text-center">
+                <i data-lucide="chart-no-axes-combined" class="h-6 w-6 text-sky-400"></i>
+                <p class="text-xs text-slate-400">Charts and verified market data are available in the Global Market Explorer.</p>
+                <a href="markets.html" class="text-xs font-semibold text-sky-300 hover:text-white">Open Market Explorer →</a>
               </div>
             </div>
 
@@ -385,15 +325,15 @@
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
               <span class="ml-auto text-[9px] text-sky-400 font-mono">NEXUS PRO TERMINAL</span>
             </div>
-            <svg viewBox="0 0 200 60" class="w-full h-16">
-              <path d="M0 45 Q 30 35, 55 40 T 110 22 T 160 28 T 200 8" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
-              <path d="M0 45 Q 30 35, 55 40 T 110 22 T 160 28 T 200 8 L 200 60 L 0 60 Z" fill="url(#bullGlow)" opacity="0.4"/>
-            </svg>
+            <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+              <span>BTC/USD provider quote</span>
+              <span id="homeBtcPrice" class="font-bold text-slate-200">Quote unavailable</span>
+            </div>
             <!-- Floating Mobile Card Overlay -->
             <div class="absolute -right-1 -bottom-2 w-20 h-24 rounded-lg bg-[#0b1326] border border-sky-500/40 p-2 shadow-xl flex flex-col justify-between">
               <div class="text-[8px] font-bold text-slate-300">BTC/USD</div>
-              <div class="text-[10px] font-extrabold text-emerald-400">$68,452</div>
-              <div class="w-full py-0.5 rounded bg-emerald-500 text-[8px] text-center font-bold text-slate-950">BUY</div>
+              <div id="homeBtcPriceCard" class="text-[9px] font-extrabold text-slate-300">Quote unavailable</div>
+              <div class="w-full py-0.5 rounded bg-slate-800 text-[8px] text-center font-bold text-slate-300">PROVIDER DATA</div>
             </div>
           </div>
         </div>
@@ -547,26 +487,115 @@
   <!-- INTERACTIVE MARKET DATA & RENDERING SCRIPT -->
   <script>
     const marketData = [
-      { symbol: 'AAPL', name: 'Apple Inc.', category: 'stocks', price: '$175.50', change: '+1.21%', positive: true, badge: '', badgeBg: 'bg-slate-700', spark: 'M2 18 L12 14 L22 16 L32 9 L42 11 L52 4' },
-      { symbol: 'TSLA', name: 'Tesla Inc.', category: 'stocks', price: '$248.30', change: '-0.45%', positive: false, badge: 'T', badgeBg: 'bg-rose-600', spark: 'M2 6 L12 10 L22 8 L32 15 L42 13 L52 19' },
-      { symbol: 'GOLD', name: 'Gold', category: 'commodities', price: '$2,955.10', change: '-0.32%', positive: false, badge: 'Au', badgeBg: 'bg-amber-500', spark: 'M2 7 L12 9 L22 12 L32 10 L42 16 L52 17' },
-      { symbol: 'OIL', name: 'Crude Oil', category: 'commodities', price: '$72.41', change: '+0.68%', positive: true, badge: '💧', badgeBg: 'bg-sky-600', spark: 'M2 17 L12 15 L22 11 L32 13 L42 8 L52 6' },
-      { symbol: 'BTC', name: 'Bitcoin', category: 'crypto', price: '$68,452.32', change: '+2.54%', positive: true, badge: '₿', badgeBg: 'bg-orange-500', spark: 'M2 19 L12 14 L22 15 L32 8 L42 7 L52 3' },
-      { symbol: 'ETH', name: 'Ethereum', category: 'crypto', price: '$3,482.17', change: '+1.82%', positive: true, badge: 'Ξ', badgeBg: 'bg-indigo-500', spark: 'M2 18 L12 16 L22 12 L32 11 L42 6 L52 5' },
-      { symbol: 'MSFT', name: 'Microsoft', category: 'stocks', price: '$420.17', change: '+0.72%', positive: true, badge: 'M', badgeBg: 'bg-blue-600', spark: 'M2 16 L12 14 L22 13 L32 9 L42 8 L52 5' },
-      { symbol: 'GOOGL', name: 'Alphabet', category: 'stocks', price: '$162.48', change: '+1.34%', positive: true, badge: 'G', badgeBg: 'bg-emerald-600', spark: 'M2 18 L12 13 L22 14 L32 8 L42 9 L52 4' },
-      { symbol: 'AMZN', name: 'Amazon', category: 'stocks', price: '$189.32', change: '+2.66%', positive: true, badge: 'a', badgeBg: 'bg-amber-600', spark: 'M2 19 L12 15 L22 11 L32 9 L42 5 L52 3' }
+      { symbol: 'AAPL', name: 'Apple Inc.', category: 'stocks', badge: 'A', badgeBg: 'bg-slate-700' },
+      { symbol: 'TSLA', name: 'Tesla, Inc.', category: 'stocks', badge: 'T', badgeBg: 'bg-rose-600' },
+      { symbol: 'XAUUSD', name: 'Gold', category: 'commodities', badge: 'Au', badgeBg: 'bg-amber-500', price: null, change: null },
+      { symbol: 'CL', name: 'Crude Oil (WTI)', category: 'commodities', badge: 'O', badgeBg: 'bg-sky-600', price: null, change: null },
+      { symbol: 'BTC', name: 'Bitcoin', category: 'crypto', badge: '₿', badgeBg: 'bg-orange-500' },
+      { symbol: 'ETH', name: 'Ethereum', category: 'crypto', badge: 'Ξ', badgeBg: 'bg-indigo-500' },
+      { symbol: 'MSFT', name: 'Microsoft', category: 'stocks', badge: 'M', badgeBg: 'bg-blue-600' },
+      { symbol: 'GOOGL', name: 'Alphabet', category: 'stocks', badge: 'G', badgeBg: 'bg-emerald-600' },
+      { symbol: 'AMZN', name: 'Amazon', category: 'stocks', badge: 'a', badgeBg: 'bg-amber-600' }
     ];
+    marketData.forEach(asset => {
+      asset.price = null;
+      asset.priceStr = 'Quote unavailable';
+      asset.change = null;
+      asset.positive = null;
+      asset.source = null;
+    });
 
     let currentWatchlistFilter = 'all';
     let currentChartCategory = 'stocks';
+
+    function formatMarketPrice(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return 'Quote unavailable';
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2 }).format(value);
+    }
+
+    function formatMarketChange(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+      return `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
+    }
+
+    async function getMarketResponse(path) {
+      const response = await fetch(path, { headers: { Accept: 'application/json' } });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Market data request failed');
+      return payload;
+    }
+
+    function applyQuotes(quotes, source, category) {
+      const quoteMap = new Map((quotes || []).map(quote => [quote.symbol.toUpperCase(), quote]));
+      marketData.filter(asset => asset.category === category).forEach(asset => {
+        const key = asset.category === 'crypto' ? asset.symbol : asset.symbol;
+        const quote = quoteMap.get(key.toUpperCase());
+        asset.price = typeof quote?.price === 'number' ? quote.price : null;
+        asset.priceStr = formatMarketPrice(asset.price);
+        asset.change = typeof quote?.change24h === 'number' ? quote.change24h : null;
+        asset.positive = typeof asset.change === 'number' ? asset.change >= 0 : null;
+        asset.source = quote?.source || source || null;
+      });
+    }
+
+    function renderHeroQuotes() {
+      const getPrice = (symbol) => marketData.find(asset => asset.symbol === symbol)?.priceStr || 'Quote unavailable';
+      document.getElementById('heroGoldPrice').textContent = getPrice('XAUUSD');
+      document.getElementById('heroOilPrice').textContent = getPrice('CL');
+      document.getElementById('homeBtcPrice').textContent = getPrice('BTC');
+      document.getElementById('homeBtcPriceCard').textContent = getPrice('BTC');
+    }
+
+    function describeProvider(payload) {
+      const freshness = payload.stale ? 'stale cache' : payload.cached ? 'cached' : 'provider update';
+      const delay = payload.data?.find(quote => quote.delay)?.delay || 'provider timing unspecified';
+      const timestamp = payload.data?.find(quote => quote.lastUpdatedAt)?.lastUpdatedAt;
+      return `${payload.source} · ${freshness} · ${delay} · ${timestamp ? new Date(timestamp).toLocaleString() : 'provider timestamp unavailable'}`;
+    }
+
+    async function refreshIndexMarkets() {
+      const status = document.getElementById('marketFeedStatus');
+      const errors = [];
+      const sources = [];
+      try {
+        const symbols = marketData.filter(asset => asset.category === 'stocks').map(asset => asset.symbol);
+        const payload = await getMarketResponse(`/api/markets/stocks?symbols=${encodeURIComponent(symbols.join(','))}`);
+        applyQuotes(payload.data, payload.source, 'stocks');
+        sources.push(`stocks: ${describeProvider(payload)}`);
+      } catch (error) {
+        errors.push(error.message);
+      }
+      try {
+        const symbols = marketData.filter(asset => asset.category === 'commodities').map(asset => asset.symbol);
+        const payload = await getMarketResponse(`/api/markets/commodities?symbols=${encodeURIComponent(symbols.join(','))}`);
+        applyQuotes(payload.data, payload.source, 'commodities');
+        sources.push(`commodities: ${describeProvider(payload)}`);
+      } catch (error) {
+        errors.push(error.message);
+      }
+      try {
+        const payload = await getMarketResponse('/api/markets/crypto?page=1&per_page=100&currency=usd');
+        applyQuotes(payload.data, payload.source, 'crypto');
+        sources.push(`crypto: ${describeProvider(payload)}`);
+      } catch (error) {
+        errors.push(error.message);
+      }
+      status.innerHTML = errors.length
+        ? `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Market data · ${sources.join(' | ') || 'unavailable'} · ${errors.map(message => message.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])).join('; ')}`
+        : `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Provider data · ${sources.join(' | ')}`;
+      renderHeroQuotes();
+      renderWatchlist();
+      renderMiniChartList();
+      const active = marketData.find(asset => asset.symbol === document.getElementById('activeChartSymbol').textContent);
+      if (active) selectAssetForChart(active.symbol);
+    }
 
     function renderWatchlist() {
       const container = document.getElementById('watchlistContainer');
       const searchVal = document.getElementById('marketSearch').value.toLowerCase();
 
       const filtered = marketData.filter(item => {
-        const matchesCat = currentWatchlistFilter === 'all' ? ['AAPL', 'TSLA', 'GOLD', 'OIL', 'BTC', 'ETH'].includes(item.symbol) : item.category === currentWatchlistFilter;
+        const matchesCat = currentWatchlistFilter === 'all' ? ['AAPL', 'TSLA', 'XAUUSD', 'CL', 'BTC', 'ETH'].includes(item.symbol) : item.category === currentWatchlistFilter;
         const matchesSearch = item.symbol.toLowerCase().includes(searchVal) || item.name.toLowerCase().includes(searchVal);
         return matchesCat && matchesSearch;
       });
@@ -583,14 +612,11 @@
             </div>
           </div>
           <div class="col-span-4 flex items-center justify-end gap-2">
-            <svg viewBox="0 0 54 22" class="w-12 h-5 hidden sm:block">
-              <path d="${item.spark}" fill="none" stroke="${item.positive ? '#10b981' : '#ef4444'}" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-            <span class="text-xs font-semibold text-slate-100">${item.price}</span>
+            <span class="text-xs font-semibold ${typeof item.price === 'number' ? 'text-slate-100' : 'text-slate-400'}">${item.priceStr}</span>
           </div>
           <div class="col-span-3 text-right">
-            <span class="text-xs font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}">
-              ${item.change}
+            <span class="text-xs font-semibold ${item.positive === null ? 'text-slate-500' : item.positive ? 'text-emerald-400' : 'text-rose-400'}">
+              ${formatMarketChange(item.change)}
             </span>
           </div>
         </div>
@@ -615,8 +641,8 @@
             <span class="w-5 h-5 rounded-full ${item.badgeBg} flex items-center justify-center text-[10px] font-bold text-white">${item.badge}</span>
             <span class="text-xs font-semibold text-slate-200">${item.symbol}</span>
           </div>
-          <div class="col-span-4 text-right text-xs font-medium text-slate-200">${item.price}</div>
-          <div class="col-span-3 text-right text-[11px] font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}">${item.change}</div>
+          <div class="col-span-4 text-right text-xs font-medium ${typeof item.price === 'number' ? 'text-slate-200' : 'text-slate-500'}">${item.priceStr}</div>
+          <div class="col-span-3 text-right text-[11px] font-semibold ${item.positive === null ? 'text-slate-500' : item.positive ? 'text-emerald-400' : 'text-rose-400'}">${formatMarketChange(item.change)}</div>
         </div>
       `).join('');
     }
@@ -637,45 +663,13 @@
       if (!item) return;
       document.getElementById('activeChartSymbol').textContent = item.symbol;
       document.getElementById('activeChartName').textContent = item.name;
-      document.getElementById('activeChartPrice').textContent = item.price;
+      document.getElementById('activeChartPrice').textContent = item.priceStr;
       const changeEl = document.getElementById('activeChartChange');
-      changeEl.textContent = item.change;
-      changeEl.className = `text-xs font-semibold ${item.positive ? 'text-emerald-400' : 'text-rose-400'}`;
+      changeEl.textContent = formatMarketChange(item.change);
+      changeEl.className = `text-xs font-semibold ${item.positive === null ? 'text-slate-500' : item.positive ? 'text-emerald-400' : 'text-rose-400'}`;
       const badgeEl = document.getElementById('activeChartBadge');
       badgeEl.textContent = item.badge;
       badgeEl.className = `w-8 h-8 rounded-full ${item.badgeBg} flex items-center justify-center font-bold text-xs text-white`;
-      drawRandomCandles(item.positive);
-    }
-
-    function drawRandomCandles(biasPositive = true) {
-      const candlesGroup = document.getElementById('candlesGroup');
-      const volumeGroup = document.getElementById('volumeGroup');
-      let candlesHTML = '';
-      let volHTML = '';
-      let y = biasPositive ? 105 : 45;
-
-      for (let i = 0; i < 22; i++) {
-        const x = 8 + i * 12;
-        const isUp = Math.random() > (biasPositive ? 0.38 : 0.62);
-        const height = Math.floor(Math.random() * 18) + 6;
-        const wickTop = y - (Math.floor(Math.random() * 8) + 3);
-        const wickBot = y + height + (Math.floor(Math.random() * 8) + 3);
-        const color = isUp ? '#10b981' : '#ef4444';
-
-        candlesHTML += `
-          <line x1="${x + 3}" y1="${wickTop}" x2="${x + 3}" y2="${wickBot}" stroke="${color}" stroke-width="1.2"/>
-          <rect x="${x}" y="${y}" width="6" height="${height}" fill="${color}" rx="1"/>
-        `;
-
-        const volH = Math.floor(Math.random() * 18) + 5;
-        volHTML += `<rect x="${x}" y="${136 - volH}" width="6" height="${volH}" fill="${color}" rx="1"/>`;
-
-        y += isUp ? -(Math.floor(Math.random() * 8) + 1) : (Math.floor(Math.random() * 8) + 1);
-        y = Math.max(18, Math.min(95, y));
-      }
-
-      candlesGroup.innerHTML = candlesHTML;
-      volumeGroup.innerHTML = volHTML;
     }
 
     function openSupportModal() {
@@ -693,10 +687,11 @@
     document.getElementById('marketSearch').addEventListener('input', renderWatchlist);
 
     // Initialize Icons & Default Data
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
     renderWatchlist();
     renderMiniChartList();
-    drawRandomCandles(true);
+    refreshIndexMarkets();
+    window.setInterval(refreshIndexMarkets, 120_000);
   </script>
 </body>
 </html>
