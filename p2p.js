@@ -6,6 +6,9 @@ const p2pState = {
   agent: null,
   methods: [],
   methodsLoadedAt: 0,
+  methodsCurrency: '',
+  methodsLoadError: '',
+  methodLoadVersion: 0,
   requests: [],
   selectedRequestId: null,
   selectedFile: null,
@@ -18,6 +21,7 @@ const p2pStatusLabels = {
   awaiting_payment: 'Awaiting payment',
   payment_submitted: 'Payment submitted',
   under_verification: 'Under verification',
+  payment_verified: 'Payment verified',
   approved: 'Approved',
   rejected: 'Rejected',
   disputed: 'Disputed',
@@ -55,6 +59,8 @@ function p2pToast(message) {
 
 function updateMethodSelects() {
   const currency = document.getElementById('currencySelect').value;
+  const paySelect = document.getElementById('payMethodSelect');
+  const receiveSelect = document.getElementById('receiveMethodSelect');
   for (const [direction, id, label] of [
     ['pay', 'payMethodSelect', 'No configured payment methods for this currency'],
     ['receive', 'receiveMethodSelect', 'No configured receive methods for this currency']
@@ -73,17 +79,77 @@ function updateMethodSelects() {
       const option = document.createElement('option');
       option.value = method.id;
       option.textContent = method.name;
+      const otherSelection = direction === 'pay' ? receiveSelect.value : paySelect.value;
+      option.disabled = Boolean(otherSelection && option.value === otherSelection);
       select.append(option);
     });
     if (methods.some(method => method.id === currentValue)) select.value = currentValue;
     select.disabled = methods.length === 0;
   }
-  const selectors = ['payMethodSelect', 'receiveMethodSelect'].map(id => document.getElementById(id));
-  const hasMethods = selectors.every(select => !select.disabled && Boolean(select.value));
+  const hasMethods = !paySelect.disabled && !receiveSelect.disabled
+    && Boolean(paySelect.value) && Boolean(receiveSelect.value)
+    && paySelect.value !== receiveSelect.value;
+  const payMethods = p2pState.methods.filter(item => item.currency === currency && item.direction === 'pay');
+  const receiveMethods = p2pState.methods.filter(item => item.currency === currency && item.direction === 'receive');
   document.getElementById('continueButton').disabled = !hasMethods;
-  document.getElementById('methodNotice').textContent = hasMethods
-    ? ''
-    : 'No payment methods are configured for this currency yet. Please choose another currency or contact support.';
+  document.getElementById('methodNotice').textContent = p2pState.methodsCurrency !== currency
+    ? 'Loading payment methods for this currency…'
+    : !payMethods.length && !receiveMethods.length
+      ? 'No active payment methods are configured for this currency. Please choose another currency or contact support.'
+      : !payMethods.length
+        ? 'No active “pay using” methods are configured for this currency.'
+        : !receiveMethods.length
+          ? 'No active “receive using” methods are configured for this currency.'
+          : paySelect.value && receiveSelect.value && paySelect.value === receiveSelect.value
+            ? 'Choose two different payment methods.'
+            : hasMethods ? '' : 'Select a method for both payment directions to continue.';
+}
+
+async function loadMethodsForCurrency(force = false) {
+  const currency = document.getElementById('currencySelect').value;
+  const isFresh = p2pState.methodsCurrency === currency
+    && Date.now() - p2pState.methodsLoadedAt < 15000;
+  if (!force && isFresh) {
+    if (p2pState.methodsLoadError) {
+      document.getElementById('methodNotice').textContent =
+        `Unable to load payment methods: ${p2pState.methodsLoadError}`;
+    } else {
+      updateMethodSelects();
+    }
+    return;
+  }
+
+  const loadVersion = ++p2pState.methodLoadVersion;
+  p2pState.methodsCurrency = '';
+  p2pState.methods = [];
+  p2pState.methodsLoadedAt = 0;
+  p2pState.methodsLoadError = '';
+  for (const id of ['payMethodSelect', 'receiveMethodSelect']) {
+    const select = document.getElementById(id);
+    select.replaceChildren(new Option('Loading configured methods…', ''));
+    select.disabled = true;
+  }
+  document.getElementById('continueButton').disabled = true;
+  document.getElementById('methodNotice').textContent = 'Loading payment methods for this currency…';
+
+  try {
+    const payload = await p2pApi('GET', null, `?mode=methods&currency=${encodeURIComponent(currency)}`);
+    if (loadVersion !== p2pState.methodLoadVersion
+      || currency !== document.getElementById('currencySelect').value) return;
+    if (!Array.isArray(payload.methods)) throw new Error('The payment methods response was invalid.');
+    p2pState.methods = payload.methods;
+    p2pState.methodsCurrency = currency;
+    p2pState.methodsLoadedAt = Date.now();
+    p2pState.methodsLoadError = '';
+    updateMethodSelects();
+  } catch (error) {
+    if (loadVersion !== p2pState.methodLoadVersion) return;
+    p2pState.methodsCurrency = currency;
+    p2pState.methodsLoadedAt = Date.now();
+    p2pState.methodsLoadError = error.message;
+    document.getElementById('methodNotice').textContent = `Unable to load payment methods: ${error.message}`;
+    p2pToast(error.message);
+  }
 }
 
 function statusClass(status) {
@@ -130,7 +196,15 @@ function renderConversation(payload) {
   document.getElementById('conversation').classList.remove('hidden');
   document.getElementById('conversationTitle').textContent = request.request_code;
   document.getElementById('conversationMeta').textContent =
-    `${request.amount} ${request.currency} · Pay: ${request.pay_method_name} · Receive: ${request.receive_method_name}${request.credit_usdt ? ` · Credited: ${request.credit_usdt} USDT` : ''}${request.reviewed_at ? ` · Reviewed ${new Date(request.reviewed_at).toLocaleString()}` : ''}`;
+    `${request.amount} ${request.currency} · Pay: ${request.pay_method_name} · Receive: ${request.receive_method_name}${request.payment_verified_at ? ` · Receipt verified ${new Date(request.payment_verified_at).toLocaleString()}` : ''}${request.credit_usdt ? ` · Deposit approved and credited: ${request.credit_usdt} USDT` : ''}${request.reviewed_at ? ` · Reviewed ${new Date(request.reviewed_at).toLocaleString()}` : ''}`;
+  const stageDetails = {
+    payment_submitted: 'Payment evidence submitted; external receipt has not been verified yet. No wallet credit has been made.',
+    under_verification: 'An authorized verifier is checking external receipt. No wallet credit has been made.',
+    payment_verified: 'External receipt verified; waiting for admin deposit approval. No wallet credit has been made.',
+    approved: 'Deposit approved and the recorded USDT amount was credited to your Nexus wallet.',
+    rejected: 'Deposit rejected. No Nexus wallet credit was made.'
+  };
+  document.getElementById('requestStageDetails').textContent = stageDetails[request.status] || '';
   const status = document.getElementById('statusBadge');
   status.className = `rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase ${statusClass(request.status)}`;
   status.textContent = p2pStatusLabels[request.status] || request.status;
@@ -261,18 +335,12 @@ async function refreshP2p() {
   if (p2pState.pollBusy) return;
   p2pState.pollBusy = true;
   try {
-    const [overview, methodData] = await Promise.all([
+    const [overview] = await Promise.all([
       p2pApi(),
-      Date.now() - p2pState.methodsLoadedAt > 15000
-        ? p2pApi('GET', null, '?mode=methods')
-        : Promise.resolve(null)
+      loadMethodsForCurrency()
     ]);
     p2pState.role = overview.role;
     p2pState.agent = overview.agent;
-    if (methodData) {
-      p2pState.methods = methodData.methods;
-      p2pState.methodsLoadedAt = Date.now();
-    }
     const roleBadge = document.getElementById('roleBadge');
     roleBadge.textContent = overview.role;
     document.getElementById('adminLink').classList.toggle('hidden', overview.role !== 'admin');
@@ -374,32 +442,28 @@ async function updateMemberRequest(requestId, action) {
   }
 }
 
-async function decideP2pPayment(decision) {
+async function verifyP2pPayment() {
   if (!p2pState.selectedRequestId) return;
   try {
-    const credit = document.getElementById('creditInput').value;
     await p2pApi('POST', {
-      action: 'decide_payment',
+      action: 'verify_payment',
       request_id: p2pState.selectedRequestId,
-      decision,
-      ...(decision === 'approved' ? { credit_usdt: credit } : {}),
-      note: document.getElementById('decisionNote').value
+      note: document.getElementById('verificationNote').value
     });
-    p2pToast(`Payment ${decision}.`);
+    p2pToast('Payment receipt marked verified. Deposit approval is still required.');
     await refreshP2p();
   } catch (error) {
     p2pToast(error.message);
   }
 }
 
-document.getElementById('currencySelect').addEventListener('change', updateMethodSelects);
+document.getElementById('currencySelect').addEventListener('change', () => loadMethodsForCurrency(true));
 document.getElementById('payMethodSelect').addEventListener('change', updateMethodSelects);
 document.getElementById('receiveMethodSelect').addEventListener('change', updateMethodSelects);
 document.getElementById('continueButton').addEventListener('click', createP2pRequest);
 document.getElementById('refreshButton').addEventListener('click', refreshP2p);
 document.getElementById('messageForm').addEventListener('submit', sendP2pMessage);
-document.getElementById('approvePaymentButton').addEventListener('click', () => decideP2pPayment('approved'));
-document.getElementById('rejectPaymentButton').addEventListener('click', () => decideP2pPayment('rejected'));
+document.getElementById('verifyPaymentButton').addEventListener('click', verifyP2pPayment);
 document.getElementById('availabilityToggle').addEventListener('change', async event => {
   try {
     await p2pApi('POST', { action: 'availability', available: event.target.checked });

@@ -8,6 +8,11 @@ import {
   validP2pAmount as validAmount,
   validP2pUuid as validUuid
 } from '../lib/p2p-validation.js';
+import {
+  canDecideP2pDeposit,
+  canVerifyP2pPayment,
+  redactP2pInstructions
+} from '../lib/p2p-workflow.js';
 
 const CURRENCIES = new Set(P2P_CURRENCIES);
 const ACTIVE_STATUSES = P2P_ACTIVE_STATUSES;
@@ -41,11 +46,15 @@ async function getRequest(requestId) {
     SELECT r.*, m.full_name AS member_name, m.email AS member_email,
            a.full_name AS agent_name, a.email AS agent_email,
            (pa.status = 'approved' AND pa.is_available AND pa.last_seen_at > NOW() - INTERVAL '90 seconds') AS agent_online,
-           r.pay_method_name, r.pay_instructions, r.receive_method_name, r.receive_instructions
+           r.pay_method_name, r.pay_instructions, r.receive_method_name, r.receive_instructions,
+           pv.verifier_id AS payment_verified_by, pv.verified_at AS payment_verified_at,
+           pv.verification_note, verifier.full_name AS payment_verified_by_name
     FROM p2p_requests r
     JOIN users m ON m.id = r.member_id
     LEFT JOIN users a ON a.id = r.agent_id
     LEFT JOIN p2p_agents pa ON pa.user_id = r.agent_id
+    LEFT JOIN p2p_payment_verifications pv ON pv.request_id = r.request_id
+    LEFT JOIN users verifier ON verifier.id = pv.verifier_id
     WHERE r.request_id = ${requestId}
     LIMIT 1
   `;
@@ -63,9 +72,13 @@ async function handleGet(req, res, actor, url) {
   const requestId = url.searchParams.get('request_id');
 
   if (mode === 'methods') {
+    const currency = String(url.searchParams.get('currency') || '').toUpperCase();
+    if (!CURRENCIES.has(currency)) return fail(res, 400, 'Choose a supported currency to load payment methods.');
     const methods = await sql`
       SELECT id, currency, direction, name
-      FROM p2p_payment_methods WHERE is_active = TRUE ORDER BY currency, direction, name
+      FROM p2p_payment_methods
+      WHERE is_active = TRUE AND currency = ${currency}
+      ORDER BY direction, name
     `;
     return json(res, 200, { currencies: [...CURRENCIES], methods });
   }
@@ -86,7 +99,12 @@ async function handleGet(req, res, actor, url) {
         ? { name: message.attachment_name, type: message.attachment_type, messageId: message.id }
         : null
     }));
-    return json(res, 200, { request, messages: safeMessages, currentUserId: actor.id });
+    const canSeeConfiguredInstructions = actor.role === 'admin'
+      || (String(request.agent_id) === String(actor.id) && actor.agent?.status === 'approved');
+    const visibleRequest = canSeeConfiguredInstructions
+      ? request
+      : redactP2pInstructions(request);
+    return json(res, 200, { request: visibleRequest, messages: safeMessages, currentUserId: actor.id });
   }
 
   if (mode === 'attachment') {
@@ -116,10 +134,14 @@ async function handleGet(req, res, actor, url) {
     const [requests, agents, methods, notifications, auditLogs, walletLedger] = await Promise.all([
       sql`
         SELECT r.*, m.full_name AS member_name, m.email AS member_email,
-               a.full_name AS agent_name, a.email AS agent_email
+               a.full_name AS agent_name, a.email AS agent_email,
+               pv.verifier_id AS payment_verified_by, pv.verified_at AS payment_verified_at,
+               verifier.full_name AS payment_verified_by_name
         FROM p2p_requests r
         JOIN users m ON m.id = r.member_id
         LEFT JOIN users a ON a.id = r.agent_id
+        LEFT JOIN p2p_payment_verifications pv ON pv.request_id = r.request_id
+        LEFT JOIN users verifier ON verifier.id = pv.verifier_id
         ORDER BY r.created_at DESC
       `,
       sql`
@@ -162,7 +184,11 @@ async function handleGet(req, res, actor, url) {
         WHERE r.agent_id = ${actor.id} ORDER BY r.updated_at DESC
       `
     : await sql`SELECT * FROM p2p_requests WHERE member_id = ${actor.id} ORDER BY created_at DESC`;
-  return json(res, 200, { requests, role: actor.agent?.status === 'approved' ? 'agent' : 'member', agent: actor.agent || null });
+  const isApprovedAgent = actor.agent?.status === 'approved';
+  const visibleRequests = isApprovedAgent
+    ? requests
+    : requests.map(redactP2pInstructions);
+  return json(res, 200, { requests: visibleRequests, role: isApprovedAgent ? 'agent' : 'member', agent: actor.agent || null });
 }
 
 async function handleCreateRequest(actor, body) {
@@ -175,6 +201,9 @@ async function handleCreateRequest(actor, body) {
   if (!CURRENCIES.has(currency)) return { status: 400, data: { error: 'Unsupported currency.' } };
   if (!validAmount(amount)) return { status: 400, data: { error: 'Enter a valid amount greater than zero.' } };
   if (!validUuid(pay_method_id) || !validUuid(receive_method_id)) return { status: 400, data: { error: 'Choose configured payment methods.' } };
+  if (pay_method_id.toLowerCase() === receive_method_id.toLowerCase()) {
+    return { status: 400, data: { error: 'Choose two different payment methods.' } };
+  }
   if (typeof idempotency_key !== 'string' || !validUuid(idempotency_key)) return { status: 400, data: { error: 'Request idempotency key is invalid.' } };
 
   const [existing] = await sql`
@@ -202,7 +231,7 @@ async function handleCreateRequest(actor, body) {
     ORDER BY (
       SELECT COUNT(*) FROM p2p_requests r
       WHERE r.agent_id = a.user_id
-        AND r.status IN ('pending', 'agent_assigned', 'awaiting_payment', 'payment_submitted', 'under_verification', 'disputed')
+        AND r.status IN ('pending', 'agent_assigned', 'awaiting_payment', 'payment_submitted', 'under_verification', 'payment_verified', 'disputed')
     ), a.last_seen_at ASC
     LIMIT 1
   `;
@@ -305,6 +334,37 @@ async function handlePost(req, res, actor) {
     return json(res, 201, { message: { ...created, attachment: attachment ? { name: attachment.name, type: attachment.type } : null } });
   }
 
+  if (action === 'send_configured_instructions') {
+    if (!validUuid(body.request_id)) return fail(res, 400, 'A valid request ID is required.');
+    const request = await getRequest(body.request_id);
+    if (!request) return fail(res, 404, 'P2P request not found.');
+    const isAssignedAgent = String(request.agent_id) === String(actor.id)
+      && actor.agent?.status === 'approved';
+    if (actor.role !== 'admin' && !isAssignedAgent) {
+      return fail(res, 403, 'Only an admin or the assigned approved agent can send payment instructions.');
+    }
+    if (!ACTIVE_STATUSES.includes(request.status)) return fail(res, 409, 'This P2P request is closed.');
+
+    const instructions = [
+      [`Pay via ${request.pay_method_name}`, request.pay_instructions],
+      [`Receive via ${request.receive_method_name}`, request.receive_instructions]
+    ].map(([label, details]) => `${label}:\n${details}`);
+    if (instructions.some(message => message.length > 2000)) {
+      return fail(res, 409, 'Configured instructions exceed the chat message limit. Update the payment method details before sending.');
+    }
+    const statements = instructions.map(message => sql`
+      INSERT INTO p2p_messages (id, request_id, author_id, body)
+      VALUES (${randomUUID()}, ${request.request_id}, ${actor.id}, ${message})
+    `);
+    statements.push(sql`
+      INSERT INTO p2p_audit_logs (actor_id, action, request_id, details)
+      VALUES (${actor.id}, 'configured_payment_instructions_sent', ${request.request_id},
+              ${JSON.stringify({ pay_method_name: request.pay_method_name, receive_method_name: request.receive_method_name })}::jsonb)
+    `);
+    await sql.transaction(statements);
+    return json(res, 201, { ok: true });
+  }
+
   if (action === 'set_status') {
     if (!validUuid(body.request_id)) return fail(res, 400, 'A valid request ID is required.');
     const request = await getRequest(body.request_id);
@@ -340,15 +400,13 @@ async function handlePost(req, res, actor) {
     return json(res, 200, { request: updated });
   }
 
-  if (action === 'decide_payment') {
+  if (action === 'verify_payment') {
     if (!validUuid(body.request_id)) return fail(res, 400, 'A valid request ID is required.');
     const request = await getRequest(body.request_id);
     if (!request) return fail(res, 404, 'P2P request not found.');
-    const isAdmin = actor.role === 'admin';
-    const isVerifier = actor.agent?.status === 'approved' && actor.agent.can_verify_payments && String(request.agent_id) === String(actor.id);
-    if (!isAdmin && !isVerifier) return fail(res, 403, 'Payment verification permission is required.');
-    if (!['approved', 'rejected'].includes(body.decision)) return fail(res, 400, 'Choose approve or reject.');
-    if (!['payment_submitted', 'under_verification', 'disputed'].includes(request.status)) return fail(res, 409, 'Payment evidence must be submitted before verification.');
+    if (!canVerifyP2pPayment(actor, request)) {
+      return fail(res, 403, 'Only an admin or a permitted assigned agent can verify this payment.');
+    }
     const [evidence] = await sql`
       SELECT EXISTS (
         SELECT 1 FROM p2p_messages
@@ -357,6 +415,52 @@ async function handlePost(req, res, actor) {
       ) AS has_evidence
     `;
     if (!evidence?.has_evidence) return fail(res, 409, 'Member payment evidence is required before verification.');
+    const note = typeof body.note === 'string' ? body.note.trim().slice(0, 1000) : '';
+    const [verified] = await sql`
+      WITH updated AS (
+        UPDATE p2p_requests
+        SET status = 'payment_verified', updated_at = NOW()
+        WHERE request_id = ${request.request_id}
+          AND status IN ('payment_submitted', 'under_verification', 'disputed')
+        RETURNING request_id
+      ), verification AS (
+        INSERT INTO p2p_payment_verifications (request_id, verifier_id, verification_note)
+        SELECT request_id, ${actor.id}, ${note || null} FROM updated
+        RETURNING request_id, verifier_id, verified_at
+      ), audit_entry AS (
+        INSERT INTO p2p_audit_logs (actor_id, action, request_id, details)
+        SELECT ${actor.id}, 'payment_receipt_verified', request_id,
+               ${JSON.stringify({ note })}::jsonb
+        FROM verification
+        RETURNING request_id
+      )
+      SELECT verification.request_id, 'payment_verified' AS status,
+             verification.verifier_id, verification.verified_at
+      FROM verification JOIN audit_entry USING (request_id)
+    `;
+    if (!verified) return fail(res, 409, 'The request changed. Refresh and try again.');
+    return json(res, 200, { request: verified });
+  }
+
+  if (action === 'decide_payment') {
+    if (!validUuid(body.request_id)) return fail(res, 400, 'A valid request ID is required.');
+    const request = await getRequest(body.request_id);
+    if (!request) return fail(res, 404, 'P2P request not found.');
+    if (!['approved', 'rejected'].includes(body.decision)) return fail(res, 400, 'Choose approve or reject.');
+    if (actor.role !== 'admin') return fail(res, 403, 'Only an admin can approve or reject a deposit.');
+    if (!canDecideP2pDeposit(actor, request, body.decision)) {
+      return fail(res, 409, body.decision === 'approved'
+        ? 'Payment receipt must be verified before approving the deposit.'
+        : 'This request cannot be rejected in its current status.');
+    }
+    const [evidence] = await sql`
+      SELECT EXISTS (
+        SELECT 1 FROM p2p_messages
+        WHERE request_id = ${request.request_id} AND author_id = ${request.member_id}
+          AND attachment_data IS NOT NULL
+      ) AS has_evidence
+    `;
+    if (!evidence?.has_evidence) return fail(res, 409, 'Member payment evidence is required before deciding this deposit.');
     if (body.decision === 'approved' && !validAmount(body.credit_usdt)) return fail(res, 400, 'Enter the verified USDT credit amount.');
     const note = typeof body.note === 'string' ? body.note.trim().slice(0, 1000) : '';
     if (body.decision === 'approved') {
@@ -366,7 +470,7 @@ async function handlePost(req, res, actor) {
           SET status = 'approved', credit_usdt = ${body.credit_usdt}, reviewed_by = ${actor.id},
               reviewed_at = NOW(), decision_note = ${note || null}, updated_at = NOW()
           WHERE request_id = ${request.request_id}
-            AND status IN ('payment_submitted', 'under_verification', 'disputed')
+            AND status = 'payment_verified'
           RETURNING request_id, member_id, credit_usdt
         ), ledger AS (
           INSERT INTO p2p_wallet_ledger (user_id, request_id, actor_id, amount)
@@ -380,7 +484,7 @@ async function handlePost(req, res, actor) {
           RETURNING users.id, ledger.request_id, ledger.amount
         ), audit_entry AS (
           INSERT INTO p2p_audit_logs (actor_id, action, request_id, details)
-          SELECT ${actor.id}, 'payment_approved', balance.request_id,
+          SELECT ${actor.id}, 'deposit_approved', balance.request_id,
                  ${JSON.stringify({ credit_usdt: body.credit_usdt, note })}::jsonb
           FROM balance
           RETURNING request_id
@@ -396,11 +500,11 @@ async function handlePost(req, res, actor) {
       UPDATE p2p_requests SET status = 'rejected', reviewed_by = ${actor.id}, reviewed_at = NOW(),
         decision_note = ${note || null}, updated_at = NOW()
       WHERE request_id = ${request.request_id}
-        AND status IN ('payment_submitted', 'under_verification', 'disputed')
+        AND status IN ('payment_submitted', 'under_verification', 'payment_verified', 'disputed')
       RETURNING request_id, status
     `;
     if (!updated) return fail(res, 409, 'The request was already processed.');
-    await audit(actor.id, 'payment_rejected', request.request_id, { note });
+    await audit(actor.id, 'deposit_rejected', request.request_id, { note });
     return json(res, 200, { request: updated });
   }
 

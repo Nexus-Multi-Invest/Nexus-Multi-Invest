@@ -5,6 +5,7 @@ const adminP2pState = { data: null, requestId: null, polling: false };
 const adminP2pStatusLabels = {
   pending: 'Pending', agent_assigned: 'Agent assigned', awaiting_payment: 'Awaiting payment',
   payment_submitted: 'Payment submitted', under_verification: 'Under verification',
+  payment_verified: 'Payment verified',
   approved: 'Approved', rejected: 'Rejected', disputed: 'Disputed', cancelled: 'Cancelled'
 };
 
@@ -230,7 +231,7 @@ function renderWalletLedger() {
     details.textContent = `${entry.request_code} · ${entry.member_name} · +${entry.amount} ${entry.asset}`;
     const actor = document.createElement('p');
     actor.className = 'mt-1 text-[10px] text-slate-500';
-    actor.textContent = `Verified by ${entry.actor_name} · ${new Date(entry.created_at).toLocaleString()}`;
+    actor.textContent = `Approved by ${entry.actor_name} · ${new Date(entry.created_at).toLocaleString()}`;
     row.append(details, actor);
     list.append(row);
   });
@@ -254,7 +255,7 @@ function renderAdminStatusActions(request) {
       () => changeAdminRequestStatus(request.request_id, status)
     );
   });
-  if (!['approved', 'rejected', 'cancelled'].includes(request.status)) {
+  if (['pending', 'agent_assigned', 'awaiting_payment', 'payment_submitted', 'under_verification', 'disputed'].includes(request.status)) {
     appendButton(
       box,
       'Cancel request',
@@ -274,17 +275,21 @@ async function selectAdminRequest(requestId) {
     document.getElementById('conversation').classList.remove('hidden');
     document.getElementById('conversationTitle').textContent = request.request_code;
     document.getElementById('conversationMeta').textContent =
-      `${request.member_name} · ${request.amount} ${request.currency} · Pay: ${request.pay_method_name} · Receive: ${request.receive_method_name}${request.credit_usdt ? ` · Credited: ${request.credit_usdt} USDT` : ''}${request.reviewed_at ? ` · Reviewed ${new Date(request.reviewed_at).toLocaleString()}` : ''}`;
+      `${request.member_name} · ${request.amount} ${request.currency} · Pay: ${request.pay_method_name} · Receive: ${request.receive_method_name}${request.payment_verified_at ? ` · Receipt verified ${new Date(request.payment_verified_at).toLocaleString()}` : ''}${request.credit_usdt ? ` · Deposit approved and credited: ${request.credit_usdt} USDT` : ''}${request.reviewed_at ? ` · Reviewed ${new Date(request.reviewed_at).toLocaleString()}` : ''}`;
     const badge = document.getElementById('statusBadge');
     badge.className = `rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase ${p2pBadgeClass(request.status)}`;
     badge.textContent = adminP2pStatusLabels[request.status] || request.status;
     renderAdminStatusActions(request);
     const instructions = document.getElementById('memberPaymentInstructions');
-    instructions.textContent = [
-      `Member pays using ${request.pay_method_name}: ${request.pay_instructions}`,
-      `Member receives using ${request.receive_method_name}: ${request.receive_instructions}`
+    const configuredInstructions = [
+      `Configured instructions (not yet sent to member):`,
+      `Pay via ${request.pay_method_name}: ${request.pay_instructions}`,
+      `Receive via ${request.receive_method_name}: ${request.receive_instructions}`
     ].join('\n');
+    instructions.textContent = configuredInstructions;
     instructions.classList.remove('hidden');
+    const sendInstructionsButton = document.getElementById('sendConfiguredInstructionsButton');
+    sendInstructionsButton.classList.toggle('hidden', ['approved', 'rejected', 'cancelled'].includes(request.status));
     const assignment = document.getElementById('assignAgentSelect');
     assignment.replaceChildren();
     const placeholder = document.createElement('option');
@@ -324,7 +329,19 @@ async function selectAdminRequest(requestId) {
     if (wasAtBottom) messagesElement.scrollTop = messagesElement.scrollHeight;
     const terminal = ['approved', 'rejected', 'cancelled'].includes(request.status);
     document.getElementById('adminMessageForm').classList.toggle('hidden', terminal);
-    document.getElementById('verificationPanel').classList.toggle('hidden', !['payment_submitted', 'under_verification', 'disputed'].includes(request.status));
+    const canVerify = ['payment_submitted', 'under_verification', 'disputed'].includes(request.status);
+    const canDecide = ['payment_submitted', 'under_verification', 'payment_verified', 'disputed'].includes(request.status);
+    document.getElementById('verificationPanel').classList.toggle('hidden', !canDecide);
+    const receiptControls = document.getElementById('receiptVerificationControls');
+    receiptControls.classList.toggle('hidden', !canVerify);
+    receiptControls.classList.toggle('grid', canVerify);
+    const depositControls = document.getElementById('depositDecisionControls');
+    depositControls.classList.toggle('hidden', !canDecide);
+    depositControls.classList.toggle('grid', canDecide);
+    document.getElementById('approvePaymentButton').classList.toggle('hidden', request.status !== 'payment_verified');
+    document.getElementById('verificationDetails').textContent = request.payment_verified_at
+      ? `Receipt manually verified by ${request.payment_verified_by_name || 'an authorized verifier'} at ${new Date(request.payment_verified_at).toLocaleString()}. Deposit approval is still pending.`
+      : 'Payment evidence submitted; independently confirm receipt in your external account before marking it verified.';
   } catch (error) {
     adminP2pToast(error.message);
   }
@@ -368,7 +385,7 @@ function renderAdminDashboard() {
   const data = adminP2pState.data;
   if (!data) return;
   const active = data.requests.filter(request => !['approved', 'rejected', 'cancelled'].includes(request.status)).length;
-  const pending = data.requests.filter(request => ['pending', 'payment_submitted', 'under_verification', 'disputed'].includes(request.status)).length;
+  const pending = data.requests.filter(request => ['pending', 'payment_submitted', 'under_verification', 'payment_verified', 'disputed'].includes(request.status)).length;
   document.getElementById('kpiActive').textContent = active;
   document.getElementById('kpiPending').textContent = pending;
   document.getElementById('kpiAgents').textContent = data.agents.filter(agent => agent.status === 'approved').length;
@@ -487,6 +504,33 @@ document.getElementById('adminMessageForm').addEventListener('submit', async eve
     adminP2pToast(error.message);
   }
 });
+document.getElementById('sendConfiguredInstructionsButton').addEventListener('click', async () => {
+  if (!adminP2pState.requestId) return;
+  try {
+    await adminP2pApi('POST', {
+      action: 'send_configured_instructions',
+      request_id: adminP2pState.requestId
+    });
+    adminP2pToast('Configured payment instructions sent in the conversation.');
+    await refreshAdminP2p();
+  } catch (error) {
+    adminP2pToast(error.message);
+  }
+});
+document.getElementById('verifyPaymentButton').addEventListener('click', async () => {
+  if (!adminP2pState.requestId) return;
+  try {
+    await adminP2pApi('POST', {
+      action: 'verify_payment',
+      request_id: adminP2pState.requestId,
+      note: document.getElementById('verificationNote').value
+    });
+    adminP2pToast('Receipt verified. The deposit still requires admin approval.');
+    await refreshAdminP2p();
+  } catch (error) {
+    adminP2pToast(error.message);
+  }
+});
 document.getElementById('approvePaymentButton').addEventListener('click', async () => {
   if (!adminP2pState.requestId) return;
   try {
@@ -494,7 +538,7 @@ document.getElementById('approvePaymentButton').addEventListener('click', async 
       action: 'decide_payment', request_id: adminP2pState.requestId, decision: 'approved',
       credit_usdt: document.getElementById('creditInput').value, note: document.getElementById('decisionNote').value
     });
-    adminP2pToast('Payment verified; USDT credit was recorded.');
+    adminP2pToast('Deposit approved; USDT wallet credit was recorded.');
     await refreshAdminP2p();
   } catch (error) {
     adminP2pToast(error.message);
