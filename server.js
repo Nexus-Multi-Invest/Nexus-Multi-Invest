@@ -7,6 +7,7 @@ import authHandler from './api/auth.js';
 import dashboardHandler from './api/dashboard.js';
 import adminHandler from './api/admin.js';
 import marketsHandler from './api/markets.js';
+import p2pHandler from './api/p2p.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,6 +33,7 @@ const marketPairsCache = new Map();
 const legacyMarketRequests = new Map();
 const LEGACY_MARKET_RATE_WINDOW_MS = 60_000;
 const LEGACY_MARKET_RATE_LIMIT = 60;
+const P2P_MAX_BODY_BYTES = 4_300_000;
 
 function normalizeCoinIds(rawIds) {
   const list = Array.isArray(rawIds)
@@ -432,21 +434,32 @@ const API_ROUTES = {
   '/api/auth': authHandler,
   '/api/dashboard': dashboardHandler,
   '/api/admin': adminHandler,
+  '/api/p2p': p2pHandler,
   '/api/prices': pricesHandler,
   '/api/market-directory': marketDirectoryHandler,
   '/api/market-pairs': marketPairsHandler
 };
 
-async function readBodyBuffer(req) {
+async function readBodyBuffer(req, maxBytes = Number.POSITIVE_INFINITY) {
   if (typeof req.arrayBuffer === 'function' && !req.readable) {
     const ab = await req.arrayBuffer();
+    if (ab.byteLength > maxBytes) throw Object.assign(new Error('Request body is too large.'), { statusCode: 413 });
     return Buffer.from(ab);
   }
 
   const chunks = [];
+  let totalBytes = 0;
+  let tooLarge = false;
   for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buffer.length;
+    if (totalBytes > maxBytes) {
+      tooLarge = true;
+      continue;
+    }
+    chunks.push(buffer);
   }
+  if (tooLarge) throw Object.assign(new Error('Request body is too large.'), { statusCode: 413 });
   return Buffer.concat(chunks);
 }
 
@@ -484,8 +497,17 @@ function enhanceResponse(res) {
   return res;
 }
 
-async function forwardToHandler(req, res, url, handler) {
-  const rawBuffer = await readBodyBuffer(req);
+async function forwardToHandler(req, res, url, handler, maxBodyBytes = Number.POSITIVE_INFINITY) {
+  let rawBuffer;
+  try {
+    rawBuffer = await readBodyBuffer(req, maxBodyBytes);
+  } catch (error) {
+    if (error.statusCode === 413) {
+      jsonResponse(res, 413, { error: 'Request body exceeds the allowed size.' });
+      return;
+    }
+    throw error;
+  }
   const rawBody = rawBuffer.toString('utf8');
 
   let parsedBody = {};
@@ -603,7 +625,7 @@ const server = http.createServer(async (req, res) => {
     if (['/api/prices', '/api/market-directory', '/api/market-pairs'].includes(pathname) && !allowLegacyMarketRequest(req, res)) {
       return;
     }
-    await forwardToHandler(req, res, url, apiHandler);
+    await forwardToHandler(req, res, url, apiHandler, pathname === '/api/p2p' ? P2P_MAX_BODY_BYTES : undefined);
     return;
   }
 
