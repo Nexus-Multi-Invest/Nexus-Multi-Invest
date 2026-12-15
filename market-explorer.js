@@ -170,9 +170,36 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
-function formatCurrency(value) {
+function formatCurrency(value, currency = 'USD') {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2 }).format(value);
+  const options = { maximumFractionDigits: value < 1 ? 6 : 2 };
+  const code = typeof currency === 'string' && /^[A-Z0-9]{3,8}$/i.test(currency) ? currency.toUpperCase() : '';
+  if (code.length === 3) {
+    try {
+      return new Intl.NumberFormat('en-US', { ...options, style: 'currency', currency: code }).format(value);
+    } catch {
+      return `${new Intl.NumberFormat('en-US', options).format(value)} ${code}`;
+    }
+  }
+  const formatted = new Intl.NumberFormat('en-US', options).format(value);
+  return code ? `${formatted} ${code}` : formatted;
+}
+
+function formatQuotePrice(asset) {
+  if (typeof asset.price !== 'number' || !Number.isFinite(asset.price)) return '—';
+  const options = { maximumFractionDigits: asset.price < 1 ? 6 : 2 };
+  const code = typeof asset.quoteCurrency === 'string' && /^[A-Z0-9]{3,8}$/i.test(asset.quoteCurrency)
+    ? asset.quoteCurrency.toUpperCase()
+    : '';
+  if (code.length === 3) {
+    try {
+      return new Intl.NumberFormat('en-US', { ...options, style: 'currency', currency: code }).format(asset.price);
+    } catch {
+      return `${new Intl.NumberFormat('en-US', options).format(asset.price)} ${code}`;
+    }
+  }
+  const formatted = new Intl.NumberFormat('en-US', options).format(asset.price);
+  return code ? `${formatted} ${code}` : formatted;
 }
 
 function formatCompact(value) {
@@ -275,7 +302,7 @@ function renderRows() {
   rows.innerHTML = assets.map((asset) => {
     const crypto = activeMarket === 'crypto';
     const stock = activeMarket === 'stocks';
-    const price = crypto ? formatCurrency(asset.price) : typeof asset.price === 'number' ? formatCurrency(asset.price) : 'Unavailable';
+    const price = formatQuotePrice(asset);
     const change = typeof asset.change24h === 'number' ? formatChange(asset.change24h) : '—';
     const changeClass = typeof asset.change24h === 'number' && asset.change24h >= 0 ? 'text-emerald-400' : 'text-rose-400';
     const status = asset.stale ? 'Stale cached quote'
@@ -283,7 +310,8 @@ function renderRows() {
         : crypto ? `${asset.marketStatus === 'open-24-7' ? '24/7' : 'Provider'} · ${asset.dataStatus || 'provider snapshot'}`
           : asset.marketStatus === 'open' ? 'Open' : asset.marketStatus === 'closed' ? 'Closed' : 'Status unavailable';
     const freshnessLabel = asset.stale ? 'Stale cached quote' : asset.cached ? 'Cached provider quote' : '';
-    const statusText = [freshnessLabel || status, asset.delay].filter(Boolean).join(' · ');
+    const updated = asset.lastUpdatedAt ? new Date(asset.lastUpdatedAt).toLocaleString() : 'timestamp unavailable';
+    const statusText = [freshnessLabel || status, asset.source, asset.delay, updated].filter(Boolean).join(' · ');
     const logo = crypto && asset.image
       ? `<img src="${escapeHtml(asset.image)}" alt="" loading="lazy" class="h-7 w-7 rounded-full">`
       : `<span class="flex h-7 w-7 items-center justify-center rounded-full bg-sky-500/10 text-[10px] font-bold text-sky-300">${escapeHtml(asset.symbol.slice(0, 3).toUpperCase())}</span>`;
@@ -343,16 +371,17 @@ function showAssetDetails(asset) {
   const stock = activeMarket === 'stocks';
   const category = assetCategory(asset);
   const venue = stock ? `${asset.exchange}, ${asset.country}` : crypto ? 'Global markets' : `${asset.exchange} · ${asset.unit}`;
+  const quotePrice = formatQuotePrice(asset);
   const quote = crypto
-    ? `${formatCurrency(asset.price)} USD · ${formatChange(asset.change24h)} (24h) · market cap ${formatCurrency(asset.marketCap)} · volume ${formatCurrency(asset.volume24h)}`
+    ? `${quotePrice} · ${formatChange(asset.change24h)} (24h) · market cap ${formatCurrency(asset.marketCap, asset.quoteCurrency)} · volume ${formatCurrency(asset.volume24h, asset.quoteCurrency)}`
     : stock
-      ? `${asset.symbol} listed on ${venue}. ${typeof asset.price === 'number' ? `${formatCurrency(asset.price)} · ${formatChange(asset.change24h)}` : 'Quote unavailable until a licensed stock data feed is connected.'}`
-      : `${asset.symbol} · ${venue}. ${typeof asset.price === 'number' ? `${formatCurrency(asset.price)} · ${formatChange(asset.change24h)}` : 'Quote unavailable until a licensed commodity data feed is connected.'}`;
+      ? `${asset.symbol} listed on ${venue}. ${typeof asset.price === 'number' ? `${quotePrice} · ${formatChange(asset.change24h)}` : 'Quote unavailable until a licensed stock data feed is connected.'}`
+      : `${asset.symbol} · ${venue}. ${typeof asset.price === 'number' ? `${quotePrice} · ${formatChange(asset.change24h)}` : 'Quote unavailable until a licensed commodity data feed is connected.'}`;
   document.getElementById('detailTitle').textContent = `${asset.name} (${asset.symbol})`;
   const freshness = asset.stale ? 'stale cached data' : asset.cached ? 'cached provider data' : 'provider update';
   const source = asset.source || (crypto ? activeCryptoSource : 'No quote source');
   document.getElementById('detailSource').textContent = typeof asset.price === 'number'
-    ? `Source: ${source} · ${freshness} · ${asset.delay || 'Provider delay unspecified'}${asset.lastUpdatedAt ? ` · ${new Date(asset.lastUpdatedAt).toLocaleString()}` : ''}`
+    ? `Source: ${source} · ${freshness} · ${asset.quoteCurrency || 'Quote currency unspecified'} · ${asset.delay || 'Provider delay unspecified'}${asset.lastUpdatedAt ? ` · ${new Date(asset.lastUpdatedAt).toLocaleString()}` : ''}`
     : crypto ? `Source: ${source}` : 'Listing metadata · no quote feed';
   document.getElementById('detailSummary').textContent = `${category} · ${venue}. ${quote}`;
   loadTradingViewChart(asset);

@@ -31,7 +31,7 @@ The repository does not identify a deployment host. Configure `DATABASE_URL`, `J
 
 ## Data behavior
 
-Market API responses include provider attribution, retrieval time, provider timestamps when supplied, cache/stale flags, and partial-result warnings. The market API cache defaults to 60 seconds; individual route TTLs vary. The dashboard and public explorer poll every two minutes. A refreshed page does not make an older cached quote live: cached and stale responses remain identified as such.
+Market API responses include provider attribution, retrieval time, provider timestamps when supplied, quote currency, cache/stale flags, and partial-result warnings. The market API cache defaults to 60 seconds; individual route TTLs vary. The dashboard, public explorer, homepage, and asset detail quote poll every two minutes. A refreshed page does not make an older cached quote live: cached and stale responses remain identified as such. Stale fallback is limited by `MARKET_DATA_MAX_STALE_MS` (five minutes by default) and requires provider timestamps.
 
 Stock and commodity market status, quote freshness, delay, currency/unit, and exchange licensing depend on the actual provider response and subscription. Alpha Vantage commodity series are daily, not intraday. The UI must continue to show unavailable prices when no valid quote is returned; fixture data is used only by tests and is never a production fallback.
 
@@ -63,6 +63,13 @@ This report describes the available development environment, not a production de
 
 ### Test distinction and completion status
 
-- Fixture-based suite: `npm test` passed 6/6 tests. These cover normalization, cached responses, fallback behavior, and missing-credential handling; they do not prove live provider connectivity.
+- Fixture-based suite: `npm test` passed 8/8 tests. These cover normalization, cached responses, fallback behavior, stale-age enforcement, quote reuse across the crypto directory and asset detail, and missing-credential handling; they do not prove live provider connectivity.
 - Browser checks verified watchlist switching and unavailable-data behavior. External CDN and TradingView resources were also unreachable, limiting visual verification in this environment.
 - Genuine provider tests: **not completed** for Stocks, Commodities, or Crypto. The required provider credentials, DNS/outbound access, and a valid deployment database configuration must be supplied through the hosting environment before live verification and a push to `main`.
+
+### Current-session live recheck — 2026-12-15
+
+- All five provider credential variables were absent. `DATABASE_URL` remains absent as recorded above.
+- Node.js DNS lookup returned `ENOTFOUND` for `api.twelvedata.com`, `finnhub.io`, `www.alphavantage.co`, `api.coingecko.com`, `pro-api.coinmarketcap.com`, and `api.binance.com`.
+- Direct unauthenticated Binance and CoinGecko market requests also failed with `ENOTFOUND`; no HTTP response, provider timestamp, or genuine market quote was received.
+- No stock, commodity, or crypto representative symbol can therefore be marked live-verified in this environment. No DNS workaround, temporary provider IP, or TLS override was applied.

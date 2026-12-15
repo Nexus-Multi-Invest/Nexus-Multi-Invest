@@ -508,9 +508,19 @@
     let currentWatchlistFilter = 'all';
     let currentChartCategory = 'stocks';
 
-    function formatMarketPrice(value) {
+    function formatMarketPrice(value, currency) {
       if (typeof value !== 'number' || !Number.isFinite(value)) return 'Quote unavailable';
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2 }).format(value);
+      const options = { maximumFractionDigits: value < 1 ? 6 : 2 };
+      const code = typeof currency === 'string' && /^[A-Z0-9]{3,8}$/i.test(currency) ? currency.toUpperCase() : '';
+      if (code.length === 3) {
+        try {
+          return new Intl.NumberFormat('en-US', { ...options, style: 'currency', currency: code }).format(value);
+        } catch {
+          return `${new Intl.NumberFormat('en-US', options).format(value)} ${code}`;
+        }
+      }
+      const formatted = new Intl.NumberFormat('en-US', options).format(value);
+      return code ? `${formatted} ${code}` : formatted;
     }
 
     function formatMarketChange(value) {
@@ -531,7 +541,8 @@
         const key = asset.category === 'crypto' ? asset.symbol : asset.symbol;
         const quote = quoteMap.get(key.toUpperCase());
         asset.price = typeof quote?.price === 'number' ? quote.price : null;
-        asset.priceStr = formatMarketPrice(asset.price);
+        asset.quoteCurrency = quote?.quoteCurrency || null;
+        asset.priceStr = formatMarketPrice(asset.price, asset.quoteCurrency);
         asset.change = typeof quote?.change24h === 'number' ? quote.change24h : null;
         asset.positive = typeof asset.change === 'number' ? asset.change >= 0 : null;
         asset.source = quote?.source || source || null;

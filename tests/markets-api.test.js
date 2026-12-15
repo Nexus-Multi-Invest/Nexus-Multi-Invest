@@ -59,10 +59,48 @@ test('normalizes and caches provider stock quotes', async () => {
     assert.equal(first.payload.data[0].price, 201.25);
     assert.equal(first.payload.data[0].change24h, 1.45);
     assert.equal(first.payload.data[0].source, 'Twelve Data');
+    assert.equal(first.payload.data[0].quoteCurrency, null);
     assert.equal(cached.payload.cached, true);
     assert.equal(fetchCount, 1);
   } finally {
     globalThis.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.TWELVEDATA_API_KEY;
+    else process.env.TWELVEDATA_API_KEY = oldKey;
+  }
+});
+
+test('marks stale quotes and refuses to serve them past the configured age', async () => {
+  const oldKey = process.env.TWELVEDATA_API_KEY;
+  const oldFetch = globalThis.fetch;
+  const oldNow = Date.now;
+  let now = oldNow();
+  Date.now = () => now;
+  process.env.TWELVEDATA_API_KEY = 'test-key';
+  globalThis.fetch = async () => providerResponse({
+    symbol: 'IBM',
+    close: '220.5',
+    percent_change: '0.5',
+    datetime: new Date(now).toISOString()
+  });
+  try {
+    const first = await callApi('/api/markets/stocks?symbols=IBM');
+    assert.equal(first.payload.data[0].stale, false);
+
+    now += 150_000;
+    globalThis.fetch = async () => { throw new Error('network unavailable'); };
+    const stale = await callApi('/api/markets/stocks?symbols=IBM');
+    assert.equal(stale.payload.stale, true);
+    assert.equal(stale.payload.data[0].stale, true);
+    assert.equal(stale.payload.data[0].cached, true);
+    assert.ok(stale.payload.warnings.some((warning) => warning.includes('network unavailable')));
+
+    now += 400_000;
+    const expired = await callApi('/api/markets/stocks?symbols=IBM');
+    assert.equal(expired.res.statusCode, 502);
+    assert.match(expired.payload.error, /network unavailable/);
+  } finally {
+    globalThis.fetch = oldFetch;
+    Date.now = oldNow;
     if (oldKey === undefined) delete process.env.TWELVEDATA_API_KEY;
     else process.env.TWELVEDATA_API_KEY = oldKey;
   }
@@ -88,8 +126,38 @@ test('returns provider-backed CoinGecko rows without fabricated defaults', async
     assert.equal(payload.source, 'CoinGecko');
     assert.equal(payload.data[0].price, 87321.5);
     assert.equal(payload.data[0].change24h, 2.25);
+    assert.equal(payload.data[0].quoteCurrency, 'USD');
     assert.equal(payload.data[0].marketCap, 1700000000000);
     assert.equal(payload.data[0].lastUpdatedAt, '2026-12-14T12:00:00.000Z');
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+test('reuses the fresh crypto directory quote in asset details', async () => {
+  const oldFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return providerResponse([{
+      id: 'fixture-asset',
+      symbol: 'btc',
+      name: 'Bitcoin',
+      current_price: 87321.5,
+      price_change_percentage_24h: 2.25,
+      market_cap: 1700000000000,
+      last_updated: new Date().toISOString()
+    }]);
+  };
+  try {
+    const directory = await callApi('/api/markets/crypto?page=1&per_page=1');
+    const detail = await callApi('/api/markets/asset/fixture-asset?market=crypto');
+    assert.equal(directory.payload.source, 'CoinGecko');
+    assert.equal(detail.payload.source, directory.payload.source);
+    assert.equal(detail.payload.data[0].price, directory.payload.data[0].price);
+    assert.equal(detail.payload.data[0].quoteCurrency, 'USD');
+    assert.equal(detail.payload.cached, true);
+    assert.equal(fetchCount, 1);
   } finally {
     globalThis.fetch = oldFetch;
   }
@@ -171,6 +239,7 @@ test('uses Binance exchange tickers as an explicitly scoped crypto fallback', as
     assert.equal(res.statusCode, 200);
     assert.equal(payload.source, 'Binance');
     assert.equal(payload.data[0].price, 87320.5);
+    assert.equal(payload.data[0].quoteCurrency, 'USDT');
     assert.equal(payload.data[0].marketCap, null);
     assert.match(payload.attribution, /Binance spot markets only/);
   } finally {

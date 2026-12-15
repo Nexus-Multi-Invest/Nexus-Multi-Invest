@@ -1,5 +1,7 @@
 const CACHE_TTL_MS = Number(process.env.MARKET_DATA_CACHE_TTL_MS) || 60_000;
 const cache = new Map();
+const normalizedQuoteCache = new Map();
+const cryptoQuoteCache = new Map();
 const inFlight = new Map();
 const requestsByClient = new Map();
 const RATE_WINDOW_MS = 60_000;
@@ -33,12 +35,39 @@ const ALPHA_VANTAGE_COMMODITIES = { CL: 'WTI', BZ: 'BRENT', NG: 'NATURAL_GAS' };
 const BINANCE_PAIRS_BY_COIN_ID = {
   bitcoin: 'BTCUSDT',
   ethereum: 'ETHUSDT',
+  binancecoin: 'BNBUSDT',
   solana: 'SOLUSDT',
   ripple: 'XRPUSDT',
   cardano: 'ADAUSDT',
+  tron: 'TRXUSDT',
   dogecoin: 'DOGEUSDT',
   'avalanche-2': 'AVAXUSDT',
   chainlink: 'LINKUSDT'
+};
+const CONVERSION_BINANCE_PAIRS = new Set(['BTCUSDT', 'ETHUSDT']);
+const COIN_DISPLAY_NAMES = {
+  bitcoin: 'Bitcoin',
+  ethereum: 'Ethereum',
+  binancecoin: 'BNB',
+  solana: 'Solana',
+  ripple: 'XRP',
+  cardano: 'Cardano',
+  tron: 'TRON',
+  dogecoin: 'Dogecoin',
+  'avalanche-2': 'Avalanche',
+  chainlink: 'Chainlink'
+};
+const COINMARKETCAP_SLUG_BY_COIN_ID = {
+  bitcoin: 'bitcoin',
+  ethereum: 'ethereum',
+  binancecoin: 'bnb',
+  solana: 'solana',
+  ripple: 'xrp',
+  cardano: 'cardano',
+  tron: 'tron',
+  dogecoin: 'dogecoin',
+  tether: 'tether',
+  'usd-coin': 'usd-coin'
 };
 
 const COINGECKO_CATEGORIES = {
@@ -147,22 +176,64 @@ function storeCache(key, payload, ttlMs) {
   cache.set(key, { payload, expiresAt: Date.now() + ttlMs });
 }
 
+function collectProviderTimestamps(value, timestamps = []) {
+  if (Array.isArray(value)) {
+    value.forEach((item) => collectProviderTimestamps(item, timestamps));
+  } else if (value && typeof value === 'object') {
+    for (const key of ['lastUpdatedAt', 'updatedAt', 'time']) {
+      const timestamp = Date.parse(value[key] || '');
+      if (Number.isFinite(timestamp)) timestamps.push(timestamp);
+    }
+    Object.values(value).forEach((item) => {
+      if (item && typeof item === 'object') collectProviderTimestamps(item, timestamps);
+    });
+  }
+  return timestamps;
+}
+
+function markMarketPayloadStale(payload, error) {
+  const markRows = (rows) => Array.isArray(rows)
+    ? rows.map((row) => row && typeof row === 'object' && typeof row.price === 'number'
+      ? { ...row, cached: true, stale: true }
+      : row)
+    : rows;
+  const markets = payload.markets && typeof payload.markets === 'object'
+    ? Object.fromEntries(Object.entries(payload.markets).map(([key, market]) => [
+      key,
+      market && typeof market === 'object'
+        ? { ...market, cached: true, stale: true, data: markRows(market.data) }
+        : market
+    ]))
+    : payload.markets;
+  return {
+    ...payload,
+    ...(Array.isArray(payload.data) ? { data: markRows(payload.data) } : {}),
+    ...(markets ? { markets } : {}),
+    cached: true,
+    stale: true,
+    warning: `Provider request failed (${error.message}); returning a timestamped stale cached response.`
+  };
+}
+
 async function cachedResponse(key, ttlMs, loader) {
   const now = Date.now();
   const current = cache.get(key);
   if (current && now < current.expiresAt) {
-    return { ...current.payload, cached: true, stale: false };
+    return { ...current.payload, cached: true, stale: current.payload.stale === true };
   }
   if (inFlight.has(key)) return inFlight.get(key);
 
   const request = (async () => {
     try {
       const payload = await loader();
-      storeCache(key, payload, ttlMs);
-      return { ...payload, cached: false, stale: false };
+      if (payload.stale !== true) storeCache(key, payload, ttlMs);
+      return { ...payload, cached: payload.cached === true, stale: payload.stale === true };
     } catch (error) {
-      if (current?.payload) {
-        return { ...current.payload, cached: true, stale: true, warning: error.message };
+      const timestamps = current?.payload ? collectProviderTimestamps(current.payload) : [];
+      const maxStaleAgeMs = Number(process.env.MARKET_DATA_MAX_STALE_MS) || 300_000;
+      const age = timestamps.map((timestamp) => Date.now() - timestamp);
+      if (current?.payload && age.length && age.every((value) => value >= 0 && value <= maxStaleAgeMs)) {
+        return markMarketPayloadStale(current.payload, error);
       }
       throw error;
     } finally {
@@ -179,10 +250,18 @@ function numeric(value) {
   return null;
 }
 
+function changeAmountFromPercent(price, change24h) {
+  if (typeof price !== 'number' || typeof change24h !== 'number' || change24h <= -100) return null;
+  return price * change24h / (100 + change24h);
+}
+
 function isoTime(value) {
   if (typeof value === 'number' && Number.isFinite(value)) return new Date(value > 1e12 ? value : value * 1000).toISOString();
   if (typeof value === 'string' && value.trim()) {
-    const parsed = Date.parse(value);
+    const raw = value.trim();
+    const parsed = /^\d{10,13}$/.test(raw)
+      ? Number(raw) * (raw.length === 10 ? 1000 : 1)
+      : Date.parse(raw);
     if (Number.isFinite(parsed)) return new Date(parsed).toISOString();
   }
   return null;
@@ -191,10 +270,12 @@ function isoTime(value) {
 function normalizeTwelveDataQuote(raw, symbol, market) {
   if (!raw || typeof raw !== 'object' || raw.status === 'error') return null;
   const price = numeric(raw.close ?? raw.price);
-  if (price === null) return null;
+  if (price === null || price <= 0) return null;
   return {
     symbol,
+    quoteCurrency: raw.currency || raw.currency_code || null,
     price,
+    changeAmount: numeric(raw.change),
     change24h: numeric(raw.percent_change ?? raw.change_percent),
     high24h: numeric(raw.high),
     low24h: numeric(raw.low),
@@ -214,7 +295,9 @@ function normalizeFinnhubQuote(raw, symbol) {
   if (price === null || price <= 0) return null;
   return {
     symbol,
+    quoteCurrency: null,
     price,
+    changeAmount: numeric(raw.d),
     change24h: numeric(raw.dp),
     high24h: numeric(raw.h),
     low24h: numeric(raw.l),
@@ -235,7 +318,9 @@ function normalizeAlphaVantageQuote(raw, symbol) {
   if (price === null || price <= 0) return null;
   return {
     symbol,
+    quoteCurrency: quote.currency || null,
     price,
+    changeAmount: numeric(quote['09. change']),
     change24h: numeric(String(quote['10. change percent'] || '').replace('%', '')),
     high24h: numeric(quote['03. high']),
     low24h: numeric(quote['04. low']),
@@ -274,8 +359,11 @@ async function twelveDataQuotes(symbols, market) {
     : result && typeof result === 'object' && !('symbol' in result)
       ? Object.values(result)
       : [result];
-  return records.map((record) => {
-    const providerSymbol = String(record?.symbol || '').toUpperCase();
+  return records.map((record, recordIndex) => {
+    const recordKey = !Array.isArray(result) && result && typeof result === 'object'
+      ? Object.keys(result)[recordIndex]
+      : '';
+    const providerSymbol = String(record?.symbol || recordKey || '').toUpperCase();
     const index = requestSymbols.findIndex((value) => value.toUpperCase() === providerSymbol);
     const symbol = index >= 0 ? symbols[index] : symbols.length === 1 ? symbols[0] : null;
     return symbol ? normalizeTwelveDataQuote(record, symbol, market) : null;
@@ -318,7 +406,9 @@ async function alphaVantageCommodityQuote(symbol) {
   const previousPrice = numeric(previous?.value);
   return {
     symbol,
+    quoteCurrency: 'USD',
     price,
+    changeAmount: previousPrice ? price - previousPrice : null,
     change24h: previousPrice ? ((price - previousPrice) / previousPrice) * 100 : null,
     high24h: null,
     low24h: null,
@@ -333,25 +423,7 @@ async function alphaVantageCommodityQuote(symbol) {
   };
 }
 
-async function singleStockQuote(symbol) {
-  const providers = [
-    () => twelveDataQuotes([symbol], 'stocks').then((items) => items[0] || null),
-    () => finnhubQuote(symbol),
-    () => alphaVantageStockQuote(symbol)
-  ];
-  const failures = [];
-  for (const provider of providers) {
-    try {
-      const quote = await provider();
-      if (quote) return quote;
-    } catch (error) {
-      failures.push(error.message);
-    }
-  }
-  return { symbol, price: null, change24h: null, high24h: null, low24h: null, volume24h: null, marketCap: null, marketStatus: 'unavailable', source: null, lastUpdatedAt: null, errors: failures };
-}
-
-async function marketQuotes(market, symbols) {
+async function fetchMarketQuotes(market, symbols) {
   const configured = providersConfigured(market);
   if (!configured.length) {
     throw new Error(`No ${market} data provider is configured. Add ${market === 'stocks' ? 'TWELVEDATA_API_KEY, FINNHUB_API_KEY, or ALPHA_VANTAGE_API_KEY' : market === 'commodities' ? 'TWELVEDATA_API_KEY or ALPHA_VANTAGE_API_KEY' : 'COINGECKO_API_KEY or COINMARKETCAP_API_KEY'} to the server environment.`);
@@ -370,25 +442,33 @@ async function marketQuotes(market, symbols) {
     const missing = symbols.filter((symbol) => !alreadyQuoted.has(symbol.toUpperCase()));
     const fallbackSymbols = missing.slice(0, symbols.length === 1 ? 1 : 10);
     for (const symbol of fallbackSymbols) {
-      try {
-        const quote = await finnhubQuote(symbol) || (symbols.length === 1 ? await alphaVantageStockQuote(symbol) : null);
-        if (quote) quotes.push(quote);
-      } catch (error) {
-        failures.push(`${symbol}: ${error.message}`);
+      let quote = null;
+      for (const [providerName, provider] of [
+        ['Finnhub', () => finnhubQuote(symbol)],
+        ['Alpha Vantage', () => alphaVantageStockQuote(symbol)]
+      ]) {
+        try {
+          quote = await provider();
+          if (quote) break;
+        } catch (error) {
+          failures.push(`${symbol} ${providerName}: ${error.message}`);
+        }
       }
-    }
-    if (symbols.length === 1 && !quotes.length) {
-      const quote = await singleStockQuote(symbols[0]);
-      if (quote.price !== null) quotes = [quote];
-      else failures.push(...(quote.errors || []));
+      if (quote) quotes.push(quote);
     }
   }
-  if (market === 'commodities' && symbols.length === 1 && !quotes.length) {
-    try {
-      const quote = await alphaVantageCommodityQuote(symbols[0]);
-      if (quote) quotes = [quote];
-    } catch (error) {
-      failures.push(`Alpha Vantage: ${error.message}`);
+  if (market === 'commodities') {
+    const alreadyQuoted = new Set(quotes.map((quote) => quote.symbol.toUpperCase()));
+    const fallbackSymbols = symbols
+      .filter((symbol) => ALPHA_VANTAGE_COMMODITIES[symbol] && !alreadyQuoted.has(symbol.toUpperCase()))
+      .slice(0, 3);
+    for (const symbol of fallbackSymbols) {
+      try {
+        const quote = await alphaVantageCommodityQuote(symbol);
+        if (quote) quotes.push(quote);
+      } catch (error) {
+        failures.push(`${symbol} Alpha Vantage: ${error.message}`);
+      }
     }
   }
 
@@ -422,36 +502,158 @@ async function marketQuotes(market, symbols) {
   };
 }
 
+function quoteCacheKey(market, symbol) {
+  return `${market}:${symbol.toUpperCase()}`;
+}
+
+function cacheNormalizedQuote(market, quote) {
+  if (typeof quote?.price !== 'number' || !Number.isFinite(quote.price) || quote.price <= 0) return;
+  const key = quoteCacheKey(market, quote.symbol);
+  if (!normalizedQuoteCache.has(key) && normalizedQuoteCache.size >= 10_000) {
+    normalizedQuoteCache.delete(normalizedQuoteCache.keys().next().value);
+  }
+  normalizedQuoteCache.set(key, {
+    quote: { ...quote, cached: false, stale: false },
+    expiresAt: Date.now() + CACHE_TTL_MS
+  });
+}
+
+async function marketQuotes(market, symbols) {
+  const now = Date.now();
+  const resolved = new Map();
+  const expired = new Map();
+  const missing = [];
+
+  for (const symbol of symbols) {
+    const entry = normalizedQuoteCache.get(quoteCacheKey(market, symbol));
+    if (entry && now < entry.expiresAt) {
+      resolved.set(symbol.toUpperCase(), { ...entry.quote, cached: true, stale: false });
+    } else {
+      if (entry) expired.set(symbol.toUpperCase(), entry.quote);
+      missing.push(symbol);
+    }
+  }
+
+  let fetched = null;
+  let fetchError = null;
+  if (missing.length) {
+    try {
+      fetched = await fetchMarketQuotes(market, missing);
+      for (const quote of fetched.data) {
+        if (typeof quote.price === 'number' && Number.isFinite(quote.price) && quote.price > 0) {
+          cacheNormalizedQuote(market, quote);
+          resolved.set(quote.symbol.toUpperCase(), { ...quote, cached: false, stale: false });
+        }
+      }
+    } catch (error) {
+      fetchError = error;
+    }
+  }
+
+  const maxStaleAgeMs = Number(process.env.MARKET_DATA_MAX_STALE_MS) || 300_000;
+  for (const symbol of missing) {
+    const key = symbol.toUpperCase();
+    if (resolved.has(key)) continue;
+    const quote = expired.get(key);
+    const timestamp = Date.parse(quote?.lastUpdatedAt || '');
+    const staleAge = Number.isFinite(timestamp) ? Date.now() - timestamp : Number.POSITIVE_INFINITY;
+    if (quote && staleAge >= 0 && staleAge <= maxStaleAgeMs) {
+      resolved.set(key, { ...quote, cached: true, stale: true });
+    }
+  }
+
+  const data = symbols.map((symbol) => resolved.get(symbol.toUpperCase()) || {
+    symbol,
+    price: null,
+    changeAmount: null,
+    change24h: null,
+    high24h: null,
+    low24h: null,
+    volume24h: null,
+    marketCap: null,
+    marketStatus: 'unavailable',
+    source: null,
+    lastUpdatedAt: null,
+    dataStatus: 'unavailable',
+    cached: false,
+    stale: false
+  });
+  const priced = data.filter((quote) => typeof quote.price === 'number' && Number.isFinite(quote.price) && quote.price > 0);
+  if (!priced.length) throw fetchError || new Error(`No valid ${market} provider quotes were returned.`);
+
+  const missingSymbols = data.filter((quote) => quote.price === null).map((quote) => quote.symbol);
+  const stale = data.some((quote) => quote.stale);
+  const cached = data.length > 0 && data.every((quote) => quote.cached);
+  const sources = [...new Set(priced.map((quote) => quote.source).filter(Boolean))];
+  const timestamps = priced.map((quote) => Date.parse(quote.lastUpdatedAt || '')).filter(Number.isFinite);
+  return {
+    market,
+    source: sources.join(', ') || 'Market-data provider',
+    providerStatus: missingSymbols.length ? 'partial' : 'available',
+    cached,
+    stale,
+    retrievedAt: new Date().toISOString(),
+    updatedAt: timestamps.length ? new Date(Math.max(...timestamps)).toISOString() : null,
+    data,
+    warnings: [
+      ...(fetched?.warnings || []),
+      ...(fetchError ? [fetchError.message] : []),
+      ...(stale ? ['One or more quotes are stale cached data.'] : []),
+      ...(missingSymbols.length ? [`No provider quote available for: ${missingSymbols.join(', ')}`] : [])
+    ]
+  };
+}
+
 async function binanceCryptoMarkets(symbols) {
   const results = [];
+  const failures = [];
   for (const symbol of symbols) {
     if (!/^[A-Z0-9]{6,20}$/.test(symbol)) continue;
-    const url = new URL('https://api.binance.com/api/v3/ticker/24hr');
-    url.searchParams.set('symbol', symbol);
-    const raw = await fetchJson(url, { Accept: 'application/json' });
-    const price = numeric(raw.lastPrice);
-    if (price === null || price <= 0) continue;
-    results.push({
-      id: symbol.replace(/USDT$/, '').toLowerCase(),
-      symbol: symbol.replace(/USDT$/, ''),
-      pair: symbol,
-      name: symbol.replace(/USDT$/, ''),
-      image: null,
-      price,
-      change24h: numeric(raw.priceChangePercent),
-      high24h: numeric(raw.highPrice),
-      low24h: numeric(raw.lowPrice),
-      volume24h: numeric(raw.quoteVolume),
-      marketCap: null,
-      marketStatus: 'open-24-7',
-      lastUpdatedAt: isoTime(raw.closeTime),
-      source: 'Binance',
-      dataStatus: 'exchange-ticker',
-      delay: 'Exchange ticker; exchange-specific market only.',
-      category: 'Other listed cryptocurrencies'
-    });
+    try {
+      const url = new URL('https://api.binance.com/api/v3/ticker/24hr');
+      url.searchParams.set('symbol', symbol);
+      const raw = await fetchJson(url, { Accept: 'application/json' });
+      const price = numeric(raw.lastPrice);
+      if (price === null || price <= 0) {
+        failures.push(`${symbol}: invalid price in Binance response`);
+        continue;
+      }
+      results.push({
+        id: symbol.replace(/USDT$/, '').toLowerCase(),
+        symbol: symbol.replace(/USDT$/, ''),
+        pair: symbol,
+        name: symbol.replace(/USDT$/, ''),
+        image: null,
+        quoteCurrency: 'USDT',
+        price,
+        changeAmount: numeric(raw.priceChange),
+        change24h: numeric(raw.priceChangePercent),
+        high24h: numeric(raw.highPrice),
+        low24h: numeric(raw.lowPrice),
+        volume24h: numeric(raw.quoteVolume),
+        marketCap: null,
+        marketStatus: 'open-24-7',
+        lastUpdatedAt: isoTime(raw.closeTime),
+        source: 'Binance',
+        dataStatus: 'exchange-ticker',
+        delay: 'Exchange ticker; exchange-specific market only.',
+        category: 'Other listed cryptocurrencies'
+      });
+    } catch (error) {
+      failures.push(`${symbol}: ${error.message}`);
+    }
   }
+  results.warnings = failures;
+  if (!results.length) throw new Error(failures.join('; ') || 'Binance returned no valid ticker data.');
   return results;
+}
+
+export async function fetchBinanceConversionQuotes(pairs) {
+  if (!Array.isArray(pairs) || !pairs.length || pairs.some((pair) => !CONVERSION_BINANCE_PAIRS.has(pair))) {
+    throw new Error('Unsupported Binance conversion pair.');
+  }
+  const quotes = await binanceCryptoMarkets([...new Set(pairs)]);
+  return quotes.filter((quote) => CONVERSION_BINANCE_PAIRS.has(quote.pair));
 }
 
 async function coinGeckoMarkets(page, perPage, currency) {
@@ -469,8 +671,13 @@ async function coinGeckoMarkets(page, perPage, currency) {
     id: coin.id,
     symbol: String(coin.symbol || '').toUpperCase(),
     name: coin.name,
+    quoteCurrency: currency.toUpperCase(),
     image: coin.image || null,
     price: numeric(coin.current_price),
+    changeAmount: numeric(coin.price_change_24h) ?? changeAmountFromPercent(
+      numeric(coin.current_price),
+      numeric(coin.price_change_percentage_24h)
+    ),
     change24h: numeric(coin.price_change_percentage_24h),
     high24h: numeric(coin.high_24h),
     low24h: numeric(coin.low_24h),
@@ -496,27 +703,60 @@ async function coinMarketCapMarkets(page, perPage, currency) {
     'X-CMC_PRO_API_KEY': process.env.COINMARKETCAP_API_KEY
   });
   if (!Array.isArray(payload.data)) throw new Error('CoinMarketCap returned an invalid market directory');
-  return payload.data.map((coin) => {
-    const quote = coin.quote?.[currency.toUpperCase()];
-    return {
-      id: String(coin.id),
-      symbol: String(coin.symbol || '').toUpperCase(),
-      name: coin.name,
-      image: null,
-      price: numeric(quote?.price),
-      change24h: numeric(quote?.percent_change_24h),
-      high24h: null,
-      low24h: null,
-      volume24h: numeric(quote?.volume_24h),
-      marketCap: numeric(quote?.market_cap),
-      marketStatus: 'open-24-7',
-      lastUpdatedAt: isoTime(quote?.last_updated),
-      source: 'CoinMarketCap',
-      dataStatus: 'provider-snapshot',
-      delay: 'Provider snapshot; not an exchange-executable quote.',
-      category: COINGECKO_CATEGORIES[String(coin.slug || '')] || 'Other listed cryptocurrencies'
-    };
+  return payload.data.map((coin) => normalizeCoinMarketCapCoin(coin, currency));
+}
+
+function normalizeCoinMarketCapCoin(coin, currency) {
+  const quote = coin.quote?.[currency.toUpperCase()];
+  const price = numeric(quote?.price);
+  const change24h = numeric(quote?.percent_change_24h);
+  return {
+    id: String(coin.id),
+    symbol: String(coin.symbol || '').toUpperCase(),
+    name: coin.name,
+    quoteCurrency: currency.toUpperCase(),
+    image: null,
+    price,
+    changeAmount: numeric(quote?.price_change_24h) ?? changeAmountFromPercent(price, change24h),
+    change24h,
+    high24h: null,
+    low24h: null,
+    volume24h: numeric(quote?.volume_24h),
+    marketCap: numeric(quote?.market_cap),
+    marketStatus: 'open-24-7',
+    lastUpdatedAt: isoTime(quote?.last_updated),
+    source: 'CoinMarketCap',
+    dataStatus: 'provider-snapshot',
+    delay: 'Provider snapshot; not an exchange-executable quote.',
+    category: COINGECKO_CATEGORIES[String(coin.slug || '')] || 'Other listed cryptocurrencies'
+  };
+}
+
+async function coinMarketCapAsset(coinId) {
+  const slug = COINMARKETCAP_SLUG_BY_COIN_ID[coinId];
+  if (!process.env.COINMARKETCAP_API_KEY || !slug) return null;
+  const url = new URL('https://pro-api.coinmarketcap.com/v1/cryptocurrency/quotes/latest');
+  url.searchParams.set('slug', slug);
+  url.searchParams.set('convert', 'USD');
+  const payload = await fetchJson(url, {
+    Accept: 'application/json',
+    'X-CMC_PRO_API_KEY': process.env.COINMARKETCAP_API_KEY
   });
+  const coin = Object.values(payload.data || {})[0];
+  return coin ? normalizeCoinMarketCapCoin(coin, 'usd') : null;
+}
+
+function cacheCryptoQuotes(coins, currency = 'usd') {
+  const expiresAt = Date.now() + CACHE_TTL_MS;
+  for (const coin of coins) {
+    if (!coin?.id || typeof coin.price !== 'number' || !Number.isFinite(coin.price) || coin.price <= 0) continue;
+    cryptoQuoteCache.set(`${currency.toLowerCase()}:${coin.id}`, { quote: coin, expiresAt });
+  }
+}
+
+function getCachedCryptoQuote(id, currency = 'usd') {
+  const entry = cryptoQuoteCache.get(`${currency.toLowerCase()}:${id}`);
+  return entry && Date.now() < entry.expiresAt ? { ...entry.quote, cached: true, stale: false } : null;
 }
 
 async function cryptoMarkets(page, perPage, currency) {
@@ -528,6 +768,8 @@ async function cryptoMarkets(page, perPage, currency) {
   for (const provider of providers) {
     try {
       const data = await provider();
+      if (!data.length) throw new Error('Provider returned an empty crypto directory.');
+      cacheCryptoQuotes(data, currency);
       return {
         market: 'crypto',
         source: data[0]?.source || 'CoinGecko',
@@ -541,6 +783,39 @@ async function cryptoMarkets(page, perPage, currency) {
       };
     } catch (error) {
       failures.push(error.message);
+    }
+  }
+  if (page === 1) {
+    try {
+      const entries = Object.entries(BINANCE_PAIRS_BY_COIN_ID);
+      const quotes = await binanceCryptoMarkets(entries.map(([, pair]) => pair));
+      const byPair = new Map(quotes.map((quote) => [quote.pair, quote]));
+      const data = entries.flatMap(([id, pair]) => {
+        const quote = byPair.get(pair);
+        if (!quote) return [];
+        return [{
+          ...quote,
+          id,
+          name: COIN_DISPLAY_NAMES[id],
+          category: COINGECKO_CATEGORIES[id] || 'Other listed cryptocurrencies'
+        }];
+      }).slice(0, perPage);
+      if (data.length) {
+        cacheCryptoQuotes(data, 'usdt');
+        return {
+          market: 'crypto',
+          source: 'Binance',
+          attribution: 'Exchange ticker data supplied by Binance. This fallback covers selected Binance spot pairs only, not the global crypto market.',
+          page,
+          pageSize: data.length,
+          retrievedAt: new Date().toISOString(),
+          updatedAt: data.map((coin) => Date.parse(coin.lastUpdatedAt || '')).filter(Number.isFinite).sort((a, b) => b - a).map((value) => new Date(value).toISOString())[0] || null,
+          data,
+          warnings: [...failures, 'Showing only configured Binance spot pairs.']
+        };
+      }
+    } catch (error) {
+      failures.push(`Binance: ${error.message}`);
     }
   }
   throw new Error(`Crypto providers unavailable: ${failures.join('; ')}`);
@@ -559,13 +834,17 @@ async function coinGeckoAsset(id) {
 }
 
 function cryptoMarketsFromCoin(coin) {
+  const price = numeric(coin.current_price);
+  const change24h = numeric(coin.price_change_percentage_24h);
   return {
     id: coin.id,
     symbol: String(coin.symbol || '').toUpperCase(),
     name: coin.name,
+    quoteCurrency: 'USD',
     image: coin.image || null,
-    price: numeric(coin.current_price),
-    change24h: numeric(coin.price_change_percentage_24h),
+    price,
+    changeAmount: numeric(coin.price_change_24h) ?? changeAmountFromPercent(price, change24h),
+    change24h,
     high24h: numeric(coin.high_24h),
     low24h: numeric(coin.low_24h),
     volume24h: numeric(coin.total_volume),
@@ -782,17 +1061,54 @@ async function handleEndpoint(req, res, url, route) {
         if (!['stocks', 'commodities', 'crypto'].includes(market)) throw badRequest('A valid market parameter is required');
         if (market === 'crypto') {
           if (!/^[a-z0-9-]{1,80}$/.test(symbol)) throw badRequest('Crypto assets require a CoinGecko ID');
+          const cachedQuote = getCachedCryptoQuote(symbol, 'usd') || getCachedCryptoQuote(symbol, 'usdt');
+          if (cachedQuote) {
+            return {
+              market,
+              source: cachedQuote.source,
+              attribution: cachedQuote.source === 'Binance'
+                ? 'Exchange ticker data supplied by Binance. Quotes reflect Binance spot markets only.'
+                : `${cachedQuote.source} provider snapshot; not an exchange-executable quote.`,
+              cached: true,
+              stale: false,
+              retrievedAt: new Date().toISOString(),
+              updatedAt: cachedQuote.lastUpdatedAt,
+              data: [cachedQuote]
+            };
+          }
+          const providerFailures = [];
           try {
             const coin = await coinGeckoAsset(symbol);
             if (coin) return { market, source: coin.source, retrievedAt: new Date().toISOString(), data: [coin] };
           } catch (error) {
-            if (!BINANCE_PAIRS_BY_COIN_ID[symbol]) throw error;
+            providerFailures.push(`CoinGecko: ${error.message}`);
+          }
+          try {
+            const coin = await coinMarketCapAsset(symbol);
+            if (coin) return { market, source: coin.source, retrievedAt: new Date().toISOString(), data: [coin] };
+          } catch (error) {
+            providerFailures.push(`CoinMarketCap: ${error.message}`);
           }
           const pair = BINANCE_PAIRS_BY_COIN_ID[symbol];
-          if (!pair) throw new Error('CoinGecko has no current listing and no Binance fallback is configured for this asset');
-          const [coin] = await binanceCryptoMarkets([pair]);
-          if (!coin) throw new Error('No current quote is available from CoinGecko or Binance for this asset');
-          return { market, source: coin.source, retrievedAt: new Date().toISOString(), data: [coin] };
+          if (pair) {
+            try {
+              const [coin] = await binanceCryptoMarkets([pair]);
+              if (coin) {
+                return {
+                  market,
+                  source: coin.source,
+                  attribution: 'Exchange ticker data supplied by Binance. Quotes reflect Binance spot markets only.',
+                  retrievedAt: new Date().toISOString(),
+                  data: [{ ...coin, id: symbol, name: COIN_DISPLAY_NAMES[symbol] || coin.name }]
+                };
+              }
+            } catch (error) {
+              providerFailures.push(`Binance: ${error.message}`);
+            }
+          }
+          throw new Error(providerFailures.length
+            ? `No crypto quote is available (${providerFailures.join('; ')})`
+            : 'No configured provider supports this crypto asset');
         }
         const quote = await marketQuotes(market, [symbol]);
         if (quote.data[0]?.price === null) throw new Error(`No live ${market} quote is currently available for ${symbol}`);

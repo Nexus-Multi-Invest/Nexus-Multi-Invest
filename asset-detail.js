@@ -10,8 +10,20 @@ const chartSymbols = {
   solana: 'BINANCE:SOLUSDT',
   ripple: 'BINANCE:XRPUSDT'
 };
-const formatMoney = (value) => typeof value === 'number' && Number.isFinite(value)
-  ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2 }).format(value)
+const formatMoney = (value, currency) => typeof value === 'number' && Number.isFinite(value)
+  ? (() => {
+    const options = { maximumFractionDigits: value < 1 ? 6 : 2 };
+    const code = typeof currency === 'string' && /^[A-Z0-9]{3,8}$/i.test(currency) ? currency.toUpperCase() : '';
+    if (code.length === 3) {
+      try {
+        return new Intl.NumberFormat('en-US', { ...options, style: 'currency', currency: code }).format(value);
+      } catch {
+        return `${new Intl.NumberFormat('en-US', options).format(value)} ${code}`;
+      }
+    }
+    const formatted = new Intl.NumberFormat('en-US', options).format(value);
+    return code ? `${formatted} ${code}` : formatted;
+  })()
   : '—';
 const formatCompact = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0
   ? new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(value)
@@ -77,24 +89,30 @@ async function loadAsset() {
     return;
   }
   loadHistory(assetId);
+  const payload = await refreshAssetQuote(assetId);
+  if (market === 'crypto' && payload?.source === 'CoinGecko') await loadMarketPairs(id);
+  window.setInterval(() => refreshAssetQuote(assetId), 120_000);
+}
+
+async function refreshAssetQuote(assetId) {
   try {
     const response = await fetch(`/api/markets/asset/${encodeURIComponent(assetId)}?market=${encodeURIComponent(market)}`, { headers: { Accept: 'application/json' } });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.detail || payload.error || 'Provider request failed');
     const asset = payload.data?.[0];
     if (!asset || typeof asset.price !== 'number') throw new Error(`No verified ${market} quote is currently available`);
-    safeText('#quotePrice', formatMoney(asset.price));
+    safeText('#quotePrice', formatMoney(asset.price, asset.quoteCurrency));
     const change = typeof asset.change24h === 'number' ? asset.change24h : null;
     safeText('#quoteChange', change === null ? '—' : `${change > 0 ? '+' : ''}${change.toFixed(2)}%`);
     safeText('#quoteMarketCap', formatCompact(asset.marketCap));
     safeText('#quoteVolume', formatCompact(asset.volume24h));
     const dataTime = asset.lastUpdatedAt ? new Date(asset.lastUpdatedAt).toLocaleString() : 'provider timestamp unavailable';
     const retrievedTime = payload.retrievedAt ? new Date(payload.retrievedAt).toLocaleString() : 'retrieval time unavailable';
-    safeText('#assetStatus', `${asset.source || payload.source || 'Market provider'} · ${asset.delay || 'Provider-reported data'} · updated ${dataTime}; retrieved ${retrievedTime}. ${asset.marketStatus === 'unknown' ? 'Market status unavailable.' : ''}${payload.stale ? ' Cached stale response.' : ''}`);
-    if (market === 'crypto' && payload.source === 'CoinGecko') await loadMarketPairs(id);
+    safeText('#assetStatus', `${asset.source || payload.source || 'Market provider'} · ${asset.quoteCurrency || 'Quote currency unspecified'} · ${asset.delay || 'Provider-reported data'} · updated ${dataTime}; retrieved ${retrievedTime}. ${asset.marketStatus === 'unknown' ? 'Market status unavailable.' : ''}${payload.stale ? ' Cached stale response.' : payload.cached ? ' Cached provider response.' : ''} Auto-refresh every 2 minutes.`);
+    return payload;
   } catch (error) {
-    safeText('#assetStatus', `CoinGecko market data is unavailable: ${error.message}`);
-    if (market !== 'crypto') safeText('#assetStatus', `${market} market data is unavailable: ${error.message}`);
+    safeText('#assetStatus', `${market} market data is unavailable: ${error.message}`);
+    return null;
   }
 }
 

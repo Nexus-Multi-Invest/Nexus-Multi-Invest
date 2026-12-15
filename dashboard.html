@@ -208,7 +208,7 @@
             <i data-lucide="chevron-down" class="trade-chevron w-3.5 h-3.5 text-slate-500 transition-transform rotate-180"></i>
           </button>
           <div id="trade-submenu" class="pl-5 space-y-0.5 text-slate-400">
-            <button type="button" onclick="openFinanceModal('transfer')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
+            <button type="button" onclick="openConvertSection()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i> Convert
             </button>
             <button type="button" onclick="openTradeModal(currentSymbol, 'Buy')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 hover:text-white text-left transition">
@@ -683,6 +683,138 @@
     </div>
   </div>
 
+  <!-- CONVERT PREVIEW -->
+  <div id="convertModal" class="fixed inset-0 z-[55] hidden overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="convertTitle">
+    <section class="panel mx-auto my-4 w-full max-w-lg rounded-2xl p-4 shadow-2xl shadow-black/50 sm:my-8 sm:p-6">
+      <header class="mb-5 flex items-start justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/25 bg-gradient-to-br from-sky-500/20 to-blue-600/20 text-sky-300">
+            <i data-lucide="arrow-left-right" class="h-5 w-5" aria-hidden="true"></i>
+          </span>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="convertTitle" class="text-xl font-bold text-white">Convert</h2>
+              <span class="rounded-full border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Preview mode</span>
+            </div>
+            <p class="mt-1 text-xs leading-5 text-slate-400">Preview an indicative spot conversion. No funds will be moved.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeConvertSection()" aria-label="Close Convert" class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="space-y-2.5">
+        <section class="rounded-xl border border-slate-800 bg-[#070e21]/85 p-4">
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <label for="convertFromAsset" class="flex items-center gap-2 text-xs font-semibold text-slate-300">
+              From <span id="convertFromAssetState" class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold text-emerald-300">Supported</span>
+            </label>
+            <span id="convertFromBalance" class="text-right text-[11px] text-slate-500">Balance unavailable</span>
+          </div>
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <input id="convertFromAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Amount to convert" class="min-w-0 bg-transparent text-2xl font-bold text-white outline-none placeholder:text-slate-600 focus:placeholder:text-slate-700 sm:text-3xl">
+            <select id="convertFromAsset" aria-label="Convert from asset" class="max-w-36 rounded-xl border border-slate-700 bg-[#0b152c] px-3 py-2.5 text-sm font-bold text-white outline-none focus:border-sky-500 sm:max-w-40">
+              <option value="USDT">USDT · Tether</option>
+              <option value="BTC">BTC · Bitcoin</option>
+              <option value="ETH">ETH · Ethereum</option>
+            </select>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2" aria-label="Quick amount">
+            <button type="button" data-convert-percent="25" onclick="setConvertQuickAmount(25)" disabled class="rounded-lg border border-slate-700 bg-[#0b152c] px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:border-sky-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40">25%</button>
+            <button type="button" data-convert-percent="50" onclick="setConvertQuickAmount(50)" disabled class="rounded-lg border border-slate-700 bg-[#0b152c] px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:border-sky-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40">50%</button>
+            <button type="button" data-convert-percent="75" onclick="setConvertQuickAmount(75)" disabled class="rounded-lg border border-slate-700 bg-[#0b152c] px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:border-sky-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40">75%</button>
+            <button type="button" onclick="setConvertQuickAmount(100)" disabled class="convert-max-button rounded-lg border border-slate-700 bg-[#0b152c] px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:border-sky-500/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40">Max</button>
+          </div>
+        </section>
+
+        <div class="relative z-10 -my-4 flex justify-center">
+          <button type="button" onclick="swapConvertAssets()" aria-label="Swap assets" class="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-500/30 bg-[#0b1834] text-sky-300 shadow-lg transition hover:border-sky-400 hover:bg-[#10244a] hover:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/60">
+            <i data-lucide="arrow-down-up" class="h-4 w-4" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <section class="rounded-xl border border-slate-800 bg-[#070e21]/85 p-4">
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <label for="convertToAsset" class="flex items-center gap-2 text-xs font-semibold text-slate-300">
+              To <span id="convertToAssetState" class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold text-emerald-300">Supported</span>
+            </label>
+            <span class="text-[11px] text-slate-500">Estimated amount before fees</span>
+          </div>
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <output id="convertReceiveAmount" aria-live="polite" class="min-w-0 truncate text-2xl font-bold text-slate-300 sm:text-3xl">—</output>
+            <select id="convertToAsset" aria-label="Convert to asset" class="max-w-36 rounded-xl border border-slate-700 bg-[#0b152c] px-3 py-2.5 text-sm font-bold text-white outline-none focus:border-sky-500 sm:max-w-40">
+              <option value="USDT">USDT · Tether</option>
+              <option value="BTC" selected>BTC · Bitcoin</option>
+              <option value="ETH">ETH · Ethereum</option>
+            </select>
+          </div>
+        </section>
+      </div>
+      <p class="mt-2 text-[10px] leading-4 text-slate-500">Only USDT, BTC, and ETH with confirmed Binance spot paths are selectable. Other assets are not supported for conversion.</p>
+
+      <div class="mt-4 rounded-xl border border-slate-800/80 bg-[#060c1b]/70 px-4 py-3">
+        <div class="flex items-center justify-between gap-3 text-xs">
+          <span class="text-slate-400">Conversion pair</span>
+          <span id="convertPairState" role="status" aria-live="polite" class="text-right font-semibold text-amber-300">Loading Quote</span>
+        </div>
+        <div class="flex items-center justify-between gap-3 text-xs">
+          <span class="text-slate-400">Indicative exchange rate</span>
+          <span id="convertExchangeRate" class="text-right font-semibold text-slate-200">Rate unavailable</span>
+        </div>
+        <div class="mt-2 flex items-center justify-between gap-3 text-xs">
+          <span class="text-slate-400">Conversion fee</span>
+          <span id="convertFeeState" class="text-right font-medium text-amber-300">Fee unavailable — final receive amount cannot be confirmed.</span>
+        </div>
+        <div class="mt-2 flex items-center justify-between gap-3 border-t border-slate-800/80 pt-2 text-xs">
+          <span class="text-slate-300">Final receive amount</span>
+          <span id="convertNetAmount" class="text-right font-semibold text-slate-400">Unknown — fee unavailable</span>
+        </div>
+      </div>
+
+      <div class="mt-3 flex items-center justify-between gap-3">
+        <span id="convertRateStatus" role="status" aria-live="polite" class="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500">
+          <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-500"></span>
+          Provider rate unavailable
+        </span>
+        <button type="button" onclick="refreshConvertRate()" class="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="Refresh conversion rate">
+          <i data-lucide="refresh-cw" class="h-3.5 w-3.5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p id="convertValidationMessage" role="status" aria-live="polite" class="mt-2 hidden text-xs text-rose-300"></p>
+      <p id="convertPreviewMessage" role="status" aria-live="polite" class="mt-2 hidden rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2.5 text-xs leading-5 text-sky-200"></p>
+
+      <button id="convertNowButton" type="button" onclick="reviewConvertPreview()" disabled class="mt-4 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100">
+        Convert Now
+      </button>
+      <p class="mt-2 text-center text-[10px] leading-4 text-slate-500">Preview only · execution and fee schedule are not connected.</p>
+    </section>
+  </div>
+
+  <div id="convertConfirmModal" class="fixed inset-0 z-[75] hidden overflow-y-auto bg-black/80 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="convertConfirmTitle">
+    <section class="panel mx-auto my-6 w-full max-w-md rounded-2xl p-5 shadow-2xl sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/25 bg-amber-400/10 text-amber-300">
+          <i data-lucide="scan-eye" class="h-5 w-5" aria-hidden="true"></i>
+        </span>
+        <div>
+          <h2 id="convertConfirmTitle" class="text-base font-bold text-white">Review conversion preview</h2>
+          <p class="mt-1 text-xs leading-5 text-slate-400">No funds will be converted. The dashboard does not have a conversion execution service or verified fee schedule.</p>
+        </div>
+      </div>
+      <dl class="mt-4 space-y-2 rounded-xl border border-slate-800 bg-[#060c1b]/75 p-3 text-xs">
+        <div class="flex justify-between gap-3"><dt class="text-slate-400">You convert</dt><dd id="convertConfirmFrom" class="text-right font-semibold text-white"></dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-slate-400">Estimated amount before fees</dt><dd id="convertConfirmTo" class="text-right font-semibold text-white"></dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-slate-400">Quote source and time</dt><dd id="convertConfirmSource" class="text-right text-slate-300"></dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-slate-400">Fee / final amount</dt><dd class="text-right text-amber-300">Fee unavailable / final amount unknown</dd></div>
+      </dl>
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <button type="button" onclick="closeConvertConfirmation()" class="rounded-xl border border-slate-700 px-3 py-2.5 text-xs font-semibold text-slate-300 transition hover:bg-slate-800">Back</button>
+        <button type="button" onclick="confirmConvertPreview()" class="rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-3 py-2.5 text-xs font-bold text-white transition hover:brightness-110">Confirm preview</button>
+      </div>
+    </section>
+  </div>
+
   <!-- ACCOUNT NAVIGATOR -->
   <div id="accountNavigator" class="fixed inset-0 z-[60] hidden overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="accountNavigatorTitle">
     <section class="panel mx-auto my-2 max-h-[95vh] w-full max-w-5xl overflow-y-auto rounded-2xl p-4 sm:my-6 sm:p-6">
@@ -905,6 +1037,7 @@
   <script>
     const STORAGE_KEY = 'nexus_dashboard_state_v1';
     const MARKET_REFRESH_INTERVAL_MS = 120_000;
+    const CONVERT_QUOTE_MAX_AGE_MS = 120_000;
 
     const assets = [
       { symbol: 'AAPL', name: 'Apple Inc.', category: 'stocks', chartSymbol: 'NASDAQ:AAPL', badge: 'A', badgeBg: 'bg-slate-700 text-white' },
@@ -944,6 +1077,7 @@
       asset.positive = null;
       asset.source = null;
       asset.delay = null;
+      asset.quoteCurrency = null;
       asset.lastUpdatedAt = null;
     });
 
@@ -972,14 +1106,41 @@
     let currentTradeSide = 'Buy';
     let currentFinanceMode = 'deposit';
     let currentBottomTab = 'open';
+    const CONVERT_ASSETS = {
+      USDT: { name: 'Tether', balanceField: 'usdt_balance', pair: null, decimals: 2 },
+      BTC: { name: 'Bitcoin', balanceField: 'btc_balance', pair: 'BTCUSDT', decimals: 8 },
+      ETH: { name: 'Ethereum', balanceField: 'eth_balance', pair: 'ETHUSDT', decimals: 8 }
+    };
+    let convertBalances = null;
+    let convertBalanceLoading = false;
+    let convertBalanceError = '';
+    let convertRate = null;
+    let convertRateError = '';
+    let convertRateLoading = false;
+    let convertRateCached = false;
+    let convertRateTimestamp = null;
+    let convertRateSource = '';
+    let convertRateRequestId = 0;
+    let convertBalanceRequestId = 0;
+    let convertRefreshTimer = null;
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function formatMarketPrice(value) {
+    function formatMarketPrice(value, currency) {
       if (typeof value !== 'number' || !Number.isFinite(value)) return 'Quote unavailable';
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2 }).format(value);
+      const options = { maximumFractionDigits: value < 1 ? 6 : 2 };
+      const code = typeof currency === 'string' && /^[A-Z0-9]{3,8}$/i.test(currency) ? currency.toUpperCase() : '';
+      if (code.length === 3) {
+        try {
+          return new Intl.NumberFormat('en-US', { ...options, style: 'currency', currency: code }).format(value);
+        } catch {
+          return `${new Intl.NumberFormat('en-US', options).format(value)} ${code}`;
+        }
+      }
+      const formatted = new Intl.NumberFormat('en-US', options).format(value);
+      return code ? `${formatted} ${code}` : formatted;
     }
 
     function formatMarketChange(value) {
@@ -1009,7 +1170,8 @@
               ? quotes.find(item => item.id === asset.coinId)
               : quotes.find(item => item.symbol.toUpperCase() === asset.symbol.toUpperCase());
             asset.price = typeof quote?.price === 'number' ? quote.price : null;
-            asset.priceStr = formatMarketPrice(asset.price);
+            asset.quoteCurrency = quote?.quoteCurrency || null;
+            asset.priceStr = formatMarketPrice(asset.price, asset.quoteCurrency);
             asset.change = typeof quote?.change24h === 'number' ? quote.change24h : null;
             asset.positive = typeof asset.change === 'number' ? asset.change >= 0 : null;
             asset.source = quote?.source || payload.source || null;
@@ -1506,7 +1668,11 @@
 
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
-      if (!document.getElementById('profileDropdownMenu').classList.contains('hidden')) {
+      if (!document.getElementById('convertConfirmModal').classList.contains('hidden')) {
+        closeConvertConfirmation();
+      } else if (!document.getElementById('convertModal').classList.contains('hidden')) {
+        closeConvertSection();
+      } else if (!document.getElementById('profileDropdownMenu').classList.contains('hidden')) {
         closeProfileDropdown();
         document.getElementById('profileDropdownToggle').focus();
       } else if (!document.getElementById('personalSettingsModal').classList.contains('hidden')) {
@@ -1585,6 +1751,7 @@
             <div class="truncate">
               <div class="text-xs font-bold text-white truncate">${item.symbol}</div>
               <div class="text-[10px] text-slate-400 truncate">${item.name}</div>
+              <div class="text-[9px] text-slate-500 truncate">${item.source ? `${item.source}${item.lastUpdatedAt ? ` · ${new Date(item.lastUpdatedAt).toLocaleString()}` : ''}${item.cacheState === 'stale cache' ? ' · stale' : ''}` : 'Quote source unavailable'}</div>
             </div>
           </div>
           <div class="col-span-4 text-right text-xs font-semibold text-slate-200">${item.priceStr}</div>
@@ -1773,9 +1940,397 @@
       openToast(`Demo order recorded for ${item.symbol}; it was not sent to an exchange.`);
     }
 
+    function formatConvertAmount(value, symbol) {
+      const decimals = CONVERT_ASSETS[symbol]?.decimals ?? 8;
+      return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: decimals }).format(value);
+    }
+
+    function setConvertRateStatus(message, tone = 'unavailable') {
+      const status = document.getElementById('convertRateStatus');
+      const colors = {
+        live: 'text-emerald-300',
+        cached: 'text-sky-300',
+        loading: 'text-slate-400',
+        unavailable: 'text-amber-300'
+      };
+      const dots = {
+        live: 'bg-emerald-400',
+        cached: 'bg-sky-400',
+        loading: 'bg-slate-400 animate-pulse',
+        unavailable: 'bg-amber-400'
+      };
+      status.className = `flex min-w-0 items-center gap-1.5 text-[11px] ${colors[tone]}`;
+      status.replaceChildren();
+      const dot = document.createElement('span');
+      dot.className = `h-1.5 w-1.5 shrink-0 rounded-full ${dots[tone]}`;
+      status.append(dot, document.createTextNode(message));
+    }
+
+    function setConvertStateBadge(elementId, label, tone = 'supported') {
+      const badge = document.getElementById(elementId);
+      const tones = {
+        supported: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300',
+        loading: 'border-sky-500/20 bg-sky-500/10 text-sky-300',
+        unavailable: 'border-amber-500/20 bg-amber-500/10 text-amber-300',
+        error: 'border-rose-500/20 bg-rose-500/10 text-rose-300'
+      };
+      badge.className = `rounded-full border px-2 py-0.5 text-[9px] font-semibold ${tones[tone]}`;
+      badge.textContent = label;
+    }
+
+    function setConvertPairState(label, tone = 'unavailable') {
+      const status = document.getElementById('convertPairState');
+      const colors = {
+        available: 'text-emerald-300',
+        loading: 'text-sky-300',
+        unavailable: 'text-amber-300',
+        error: 'text-rose-300'
+      };
+      status.className = `text-right text-xs font-semibold ${colors[tone]}`;
+      status.textContent = label;
+    }
+
+    function setConvertBalanceStatus() {
+      const from = document.getElementById('convertFromAsset').value;
+      const balanceElement = document.getElementById('convertFromBalance');
+      const quickButtons = document.querySelectorAll('[data-convert-percent], .convert-max-button');
+      const balance = convertBalances?.[from];
+      if (convertBalanceLoading) {
+        balanceElement.textContent = 'Loading account balance…';
+        quickButtons.forEach(button => { button.disabled = true; });
+        return null;
+      }
+      if (typeof balance !== 'number' || !Number.isFinite(balance) || balance < 0) {
+        balanceElement.textContent = `Balance Unavailable${convertBalanceError ? ` · ${convertBalanceError}` : ''}`;
+        quickButtons.forEach(button => { button.disabled = true; });
+        return null;
+      }
+      balanceElement.textContent = `Available ${formatConvertAmount(balance, from)} ${from}`;
+      quickButtons.forEach(button => { button.disabled = false; });
+      return balance;
+    }
+
+    async function refreshConvertBalances() {
+      const requestId = ++convertBalanceRequestId;
+      convertBalances = null;
+      convertBalanceLoading = true;
+      convertBalanceError = 'Loading account balance…';
+      setConvertBalanceStatus();
+      updateConvertPreview();
+      const token = localStorage.getItem('nexus_token');
+      if (!token) {
+        convertBalanceLoading = false;
+        convertBalanceError = 'Sign in to load your account balance.';
+        setConvertBalanceStatus();
+        updateConvertPreview();
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/dashboard', {
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || (response.status === 401 ? 'Your session expired. Sign in again.' : `Balance request failed (${response.status}).`));
+        if (!payload.user || typeof payload.user !== 'object') throw new Error('The account service returned no wallet balances.');
+        const balances = Object.fromEntries(Object.entries(CONVERT_ASSETS).map(([symbol, config]) => {
+          const rawValue = payload.user[config.balanceField];
+          const value = rawValue === null || rawValue === undefined || rawValue === '' ? null : Number(rawValue);
+          return [symbol, typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null];
+        }));
+        if (requestId !== convertBalanceRequestId) return;
+        convertBalances = balances;
+        convertBalanceLoading = false;
+        convertBalanceError = '';
+      } catch (error) {
+        if (requestId !== convertBalanceRequestId) return;
+        console.error('Unable to load account balances for conversion preview:', error);
+        convertBalances = null;
+        convertBalanceLoading = false;
+        convertBalanceError = error.message || 'Account balances are unavailable.';
+      }
+      setConvertBalanceStatus();
+      updateConvertPreview();
+    }
+
+    function getConvertRateSnapshot() {
+      const from = document.getElementById('convertFromAsset').value;
+      const to = document.getElementById('convertToAsset').value;
+      if (!CONVERT_ASSETS[from] || !CONVERT_ASSETS[to] || from === to || (from !== 'USDT' && to !== 'USDT')) return null;
+      const quoteAge = convertRateTimestamp === null ? Number.POSITIVE_INFINITY : Date.now() - convertRateTimestamp;
+      if (!Number.isFinite(quoteAge) || quoteAge < -60_000 || quoteAge > CONVERT_QUOTE_MAX_AGE_MS) return null;
+      const fromPrice = from === 'USDT' ? 1 : convertRate?.prices?.[from];
+      const toPrice = to === 'USDT' ? 1 : convertRate?.prices?.[to];
+      if (![fromPrice, toPrice].every(value => typeof value === 'number' && Number.isFinite(value) && value > 0)) return null;
+      const rate = fromPrice / toPrice;
+      return Number.isFinite(rate) && rate > 0 ? { from, to, rate } : null;
+    }
+
+    function updateConvertPreview() {
+      const from = document.getElementById('convertFromAsset').value;
+      const to = document.getElementById('convertToAsset').value;
+      const amountInput = document.getElementById('convertFromAmount');
+      const amount = Number(amountInput.value);
+      const balance = setConvertBalanceStatus();
+      if (convertRate && convertRateTimestamp !== null && Date.now() - convertRateTimestamp > CONVERT_QUOTE_MAX_AGE_MS) {
+        convertRate = null;
+        convertRateError = 'The exchange quote has expired. Refresh to request a current rate.';
+        setConvertPairState('Expired Quote', 'unavailable');
+        setConvertStateBadge('convertFromAssetState', 'Expired Quote', 'unavailable');
+        setConvertStateBadge('convertToAssetState', 'Expired Quote', 'unavailable');
+        setConvertRateStatus(convertRateError, 'unavailable');
+      }
+      const rateSnapshot = getConvertRateSnapshot();
+      const validation = document.getElementById('convertValidationMessage');
+      const previewMessage = document.getElementById('convertPreviewMessage');
+      const receive = document.getElementById('convertReceiveAmount');
+      const rateLabel = document.getElementById('convertExchangeRate');
+      const button = document.getElementById('convertNowButton');
+      let error = '';
+
+      if (from === to) error = 'Choose two different assets.';
+      else if (amountInput.value && (!Number.isFinite(amount) || amount <= 0)) error = 'Enter an amount greater than zero.';
+      else if (amountInput.value && balance !== null && amount > balance) error = `Insufficient Balance — amount exceeds your available ${from} balance.`;
+      else if (amountInput.value && balance === null) error = `Balance Unavailable${convertBalanceError ? ` — ${convertBalanceError}` : '.'}`;
+
+      validation.textContent = error;
+      validation.classList.toggle('hidden', !error);
+      previewMessage.classList.add('hidden');
+      button.disabled = Boolean(error) || !amountInput.value || !rateSnapshot || balance === null || convertBalanceLoading || convertRateLoading;
+
+      if (rateSnapshot) {
+        rateLabel.textContent = `1 ${from} = ${formatConvertAmount(rateSnapshot.rate, to)} ${to}`;
+        if (amountInput.value && Number.isFinite(amount) && amount > 0) {
+          receive.textContent = formatConvertAmount(amount * rateSnapshot.rate, to);
+          receive.classList.add('text-white');
+          receive.classList.remove('text-slate-300');
+        } else {
+          receive.textContent = '—';
+          receive.classList.add('text-slate-300');
+          receive.classList.remove('text-white');
+        }
+      } else {
+        rateLabel.textContent = convertRateLoading ? 'Loading provider rate…' : 'Rate unavailable';
+        receive.textContent = '—';
+        receive.classList.add('text-slate-300');
+        receive.classList.remove('text-white');
+      }
+    }
+
+    async function refreshConvertRate() {
+      const requestId = ++convertRateRequestId;
+      const from = document.getElementById('convertFromAsset').value;
+      const to = document.getElementById('convertToAsset').value;
+      convertRate = null;
+      convertRateLoading = false;
+      convertRateError = '';
+      convertRateCached = false;
+      convertRateTimestamp = null;
+      convertRateSource = '';
+      if (from === to) {
+        convertRateError = 'Choose two different assets.';
+        setConvertPairState('Unavailable Pair');
+        setConvertRateStatus(convertRateError, 'unavailable');
+        updateConvertPreview();
+        return;
+      }
+
+      if (from !== 'USDT' && to !== 'USDT') {
+        convertRateError = 'No direct Binance spot pair is configured for this selection.';
+        setConvertStateBadge('convertFromAssetState', 'Supported');
+        setConvertStateBadge('convertToAssetState', 'Supported');
+        setConvertPairState('Unavailable Pair');
+        setConvertRateStatus(convertRateError, 'unavailable');
+        updateConvertPreview();
+        return;
+      }
+
+      const unsupported = [from, to].find(symbol => !CONVERT_ASSETS[symbol]);
+      if (unsupported) {
+        setConvertStateBadge(unsupported === from ? 'convertFromAssetState' : 'convertToAssetState', 'Unsupported', 'unavailable');
+        setConvertPairState('Unavailable Pair');
+        setConvertRateStatus(`${unsupported} is not supported by this conversion provider.`, 'unavailable');
+        updateConvertPreview();
+        return;
+      }
+
+      const pairs = [...new Set([from, to]
+        .map(symbol => CONVERT_ASSETS[symbol]?.pair)
+        .filter(Boolean))];
+      convertRateLoading = true;
+      setConvertPairState('Loading Quote', 'loading');
+      setConvertStateBadge('convertFromAssetState', 'Supported');
+      setConvertStateBadge('convertToAssetState', 'Supported');
+      setConvertRateStatus('Checking Binance spot quotes…', 'loading');
+      updateConvertPreview();
+      try {
+        let payload = { source: 'USDT unit reference', retrievedAt: new Date().toISOString(), data: [] };
+        if (pairs.length) {
+          const response = await fetch(`/api/markets/crypto?symbols=${encodeURIComponent(pairs.join(','))}`, {
+            headers: { Accept: 'application/json' }
+          });
+          payload = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            const error = new Error(payload.error || `Provider request failed (${response.status}).`);
+            error.convertPairState = 'Quote Error';
+            throw error;
+          }
+          if (payload.source !== 'Binance' || !Array.isArray(payload.data)) {
+            const error = new Error('The exchange did not return a verified Binance spot quote.');
+            error.convertPairState = 'Quote Error';
+            throw error;
+          }
+        }
+        const prices = {};
+        for (const symbol of [from, to]) {
+          if (symbol === 'USDT') {
+            prices[symbol] = 1;
+            continue;
+          }
+          const config = CONVERT_ASSETS[symbol];
+          const quote = payload.data.find(item => item.pair === config.pair && item.source === 'Binance' && item.dataStatus === 'exchange-ticker');
+          if (!quote) {
+            const error = new Error(`The Binance spot pair ${config.pair} is unavailable.`);
+            error.convertPairState = 'Unavailable Pair';
+            error.convertAssetState = 'Quote Unavailable';
+            throw error;
+          }
+          const timestamp = Date.parse(quote?.lastUpdatedAt || '');
+          if (!quote || typeof quote.price !== 'number' || !Number.isFinite(quote.price) || quote.price <= 0 || !Number.isFinite(timestamp)) {
+            const error = new Error(`A fresh ${symbol}/USDT exchange quote is unavailable.`);
+            error.convertPairState = 'Quote Error';
+            error.convertAssetState = 'Quote Unavailable';
+            throw error;
+          }
+          prices[symbol] = quote.price;
+          convertRateTimestamp = convertRateTimestamp === null ? timestamp : Math.min(convertRateTimestamp, timestamp);
+        }
+        convertRate = { prices };
+        convertRateSource = pairs.length ? `Binance spot · ${pairs.join(' + ')}` : 'USDT unit reference';
+        const receivedAt = Date.parse(payload.retrievedAt || '');
+        const responseAgeMs = Number.isFinite(receivedAt) ? Date.now() - receivedAt : Number.POSITIVE_INFINITY;
+        const ageMs = convertRateTimestamp === null ? 0 : Date.now() - convertRateTimestamp;
+        const recentExchangeQuote = Number.isFinite(ageMs) && ageMs >= -60_000 && ageMs <= CONVERT_QUOTE_MAX_AGE_MS;
+        convertRateCached = payload.cached === true || payload.stale === true || ageMs > 60_000;
+        if (payload.stale === true || !recentExchangeQuote) {
+          convertRateError = payload.stale === true ? 'The exchange returned stale cached data.' : 'The exchange quote is older than two minutes.';
+          convertRate = null;
+          setConvertPairState('Expired Quote');
+          setConvertStateBadge('convertFromAssetState', 'Expired Quote', 'unavailable');
+          setConvertStateBadge('convertToAssetState', 'Expired Quote', 'unavailable');
+          setConvertRateStatus(convertRateError, 'unavailable');
+        } else if (payload.cached === true || responseAgeMs < 0 || responseAgeMs > 60_000 || ageMs > 60_000) {
+          setConvertPairState('Available', 'available');
+          const label = payload.cached === true ? 'Cached Binance quote' : 'Provider quote';
+          setConvertRateStatus(`${label} · ${pairs.join(' + ')} · updated ${new Date(convertRateTimestamp).toLocaleTimeString()}`, 'cached');
+        } else if (pairs.length) {
+          setConvertPairState('Available', 'available');
+          setConvertRateStatus(`Live Rate · ${pairs.join(' + ')} · updated ${new Date(convertRateTimestamp).toLocaleTimeString()}`, 'live');
+        } else {
+          setConvertPairState('Available', 'available');
+          setConvertRateStatus('USDT unit reference · no market conversion required', 'cached');
+        }
+      } catch (error) {
+        if (requestId !== convertRateRequestId) return;
+        console.error('Unable to load a Binance conversion quote:', error);
+        convertRate = null;
+        convertRateError = error.message || 'The provider rate is unavailable.';
+        const pairState = error.convertPairState || 'Quote Error';
+        setConvertPairState(pairState, pairState === 'Quote Error' ? 'error' : 'unavailable');
+        const assetState = error.convertAssetState || 'Temporarily Unavailable';
+        const assetTone = assetState === 'Temporarily Unavailable' ? 'error' : 'unavailable';
+        setConvertStateBadge('convertFromAssetState', assetState, assetTone);
+        setConvertStateBadge('convertToAssetState', assetState, assetTone);
+        setConvertRateStatus(convertRateError, 'unavailable');
+      } finally {
+        if (requestId === convertRateRequestId) {
+          convertRateLoading = false;
+          updateConvertPreview();
+        }
+      }
+    }
+
+    function setConvertQuickAmount(percent) {
+      const symbol = document.getElementById('convertFromAsset').value;
+      const balance = convertBalances?.[symbol];
+      if (typeof balance !== 'number' || !Number.isFinite(balance) || balance < 0) return;
+      const amount = balance * percent / 100;
+      document.getElementById('convertFromAmount').value = amount.toFixed(CONVERT_ASSETS[symbol].decimals).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1') || '0';
+      updateConvertPreview();
+    }
+
+    function swapConvertAssets() {
+      const from = document.getElementById('convertFromAsset');
+      const to = document.getElementById('convertToAsset');
+      [from.value, to.value] = [to.value, from.value];
+      document.getElementById('convertFromAmount').value = '';
+      updateConvertPreview();
+      refreshConvertRate();
+    }
+
+    function openConvertSection() {
+      closeFinanceModal();
+      document.getElementById('convertFromAsset').value = 'USDT';
+      document.getElementById('convertToAsset').value = 'BTC';
+      document.getElementById('convertFromAmount').value = '';
+      document.getElementById('convertPreviewMessage').classList.add('hidden');
+      document.getElementById('convertValidationMessage').classList.add('hidden');
+      document.getElementById('convertConfirmModal').classList.add('hidden');
+      document.getElementById('convertModal').classList.remove('hidden');
+      document.getElementById('convertFromAsset').focus();
+      refreshConvertBalances();
+      refreshConvertRate();
+      clearInterval(convertRefreshTimer);
+      convertRefreshTimer = window.setInterval(() => {
+        if (!document.getElementById('convertModal').classList.contains('hidden')) refreshConvertRate();
+      }, 60_000);
+    }
+
+    function closeConvertSection() {
+      document.getElementById('convertModal').classList.add('hidden');
+      document.getElementById('convertConfirmModal').classList.add('hidden');
+      clearInterval(convertRefreshTimer);
+      convertRefreshTimer = null;
+    }
+
+    function reviewConvertPreview() {
+      updateConvertPreview();
+      if (document.getElementById('convertNowButton').disabled) return;
+      const from = document.getElementById('convertFromAsset').value;
+      const to = document.getElementById('convertToAsset').value;
+      const amount = Number(document.getElementById('convertFromAmount').value);
+      const snapshot = getConvertRateSnapshot();
+      if (!snapshot || !Number.isFinite(amount) || amount <= 0) return;
+      document.getElementById('convertConfirmFrom').textContent = `${formatConvertAmount(amount, from)} ${from}`;
+      document.getElementById('convertConfirmTo').textContent = `${formatConvertAmount(amount * snapshot.rate, to)} ${to} (indicative, before fees)`;
+      document.getElementById('convertConfirmSource').textContent = `${convertRateSource}${convertRateTimestamp ? ` · ${new Date(convertRateTimestamp).toLocaleTimeString()}` : ''}${convertRateCached ? ' · cached' : ''}`;
+      document.getElementById('convertConfirmModal').classList.remove('hidden');
+      document.getElementById('convertConfirmTitle').focus();
+    }
+
+    function closeConvertConfirmation() {
+      document.getElementById('convertConfirmModal').classList.add('hidden');
+      document.getElementById('convertNowButton').focus();
+    }
+
+    function confirmConvertPreview() {
+      updateConvertPreview();
+      if (document.getElementById('convertNowButton').disabled) {
+        closeConvertConfirmation();
+        const message = document.getElementById('convertPreviewMessage');
+        message.textContent = 'The quote or balance is no longer available for this preview. Refresh and review the current details again. No funds were changed.';
+        message.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('convertConfirmModal').classList.add('hidden');
+      const message = document.getElementById('convertPreviewMessage');
+      message.textContent = 'Preview confirmed. No conversion was executed and no funds were changed; transaction execution and fees are not connected.';
+      message.classList.remove('hidden');
+    }
+
     function openFinanceModal(mode) {
       currentFinanceMode = mode;
-      const titles = { deposit: 'Deposit Funds', withdraw: 'Withdraw Funds', transfer: 'Internal Transfer / Convert' };
+      const titles = { deposit: 'Deposit Funds', withdraw: 'Withdraw Funds', transfer: 'Internal Transfer' };
       document.getElementById('financeModalTitle').textContent = titles[mode] || 'Wallet Action';
       document.getElementById('financeModal').classList.remove('hidden');
     }
@@ -1805,7 +2360,8 @@
         }
         openToast(`Withdrawal request submitted for ${amount} ${asset}.`);
       } else {
-        openToast(`Converted/transferred ${amount} ${asset}.`);
+        openToast('Internal transfers are not connected. No funds were changed.');
+        return;
       }
 
       saveState();
@@ -1875,6 +2431,21 @@
     }
 
     document.getElementById('globalSearch').addEventListener('input', renderWatchlist);
+    document.getElementById('convertFromAmount').addEventListener('input', updateConvertPreview);
+    document.getElementById('convertFromAsset').addEventListener('change', () => {
+      updateConvertPreview();
+      refreshConvertRate();
+    });
+    document.getElementById('convertToAsset').addEventListener('change', () => {
+      updateConvertPreview();
+      refreshConvertRate();
+    });
+    document.getElementById('convertModal').addEventListener('click', event => {
+      if (event.target === event.currentTarget) closeConvertSection();
+    });
+    document.getElementById('convertConfirmModal').addEventListener('click', event => {
+      if (event.target === event.currentTarget) closeConvertConfirmation();
+    });
     ['profileFullName', 'profileDateOfBirth', 'profileGender', 'profileNationality', 'profileAddress', 'profileEmail', 'profilePhone', 'profileTimezone'].forEach(id => {
       document.getElementById(id).addEventListener('input', updateAccountProfileDraftFromForm);
       document.getElementById(id).addEventListener('change', updateAccountProfileDraftFromForm);
